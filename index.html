@@ -160,24 +160,30 @@
     .mobile-nav button { flex: 1; min-height: 44px; font-size: 0.85rem; }
     .mobile-nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+    .setup-details summary {
+      list-style: none; cursor: pointer; font-weight: 700; font-size: 0.95rem;
+      display: flex; justify-content: space-between; align-items: center; padding: 2px 0;
+    }
+    .setup-details summary::-webkit-details-marker { display: none; }
+    .setup-body { margin-top: 10px; }
     @media (max-width: 920px) {
-      .app { grid-template-columns: 1fr; padding: 10px; }
+      header { padding: 8px 10px; gap: 6px; }
+      .class-input { width: 120px; }
+      .class-select { max-width: 135px; }
+      .meta { display: none; }
+      .app { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
       .mobile-nav { display: flex; }
       .app[data-tab="room"] .col { display: none; }
       .app[data-tab="room"] .stage-wrap { display: block; }
-      .app:not([data-tab="room"]) .stage-wrap { display: none; }
-      .app[data-tab="room"] .col-room,
-      .app[data-tab="students"] .col-students,
-      .app[data-tab="rules"] .col-rules { display: flex; }
-      .app[data-tab="students"] .col-room,
-      .app[data-tab="students"] .col-rules,
-      .app[data-tab="rules"] .col-room,
-      .app[data-tab="rules"] .col-students { display: none; }
+      .app[data-tab="setup"] .stage-wrap { display: none; }
+      .app[data-tab="setup"] .col { display: flex; }
+      .stage-scroll { padding: 8px; }
+      .stage-toolbar .status { width: 100%; font-size: 0.8rem; }
     }
 
     @page { size: landscape; margin: 10mm; }
     @media print {
-      header, .col, .mobile-nav, .stage-toolbar, dialog { display: none !important; }
+      header, .col, .mobile-nav, .stage-toolbar, dialog, details { display: none !important; }
       body { padding-bottom: 0; background: #fff; }
       .app { display: block; padding: 0; max-width: none; }
       .stage-wrap, .stage-scroll { border: none; padding: 0; overflow: visible; background: #fff; }
@@ -216,8 +222,9 @@
 
   <main id="app" class="app" data-tab="room">
     <aside class="col">
-      <section class="card col-room">
-        <h2>1. Raum <button id="btnClearRoom" class="link-btn" type="button">Reset</button></h2>
+      <details class="card col-room setup-details" open>
+        <summary>1. Raum <button id="btnClearRoom" class="link-btn" type="button">Reset</button></summary>
+        <div class="setup-body">
         <div class="row">
           <select id="elKind" aria-label="Elementart">
             <option value="double">Doppeltisch</option>
@@ -233,9 +240,12 @@
           <button id="btnDelete" type="button">Löschen</button>
           <input id="labelEdit" placeholder="Beschriftung" disabled />
         </div>
-      </section>
+        </div>
+      </details>
 
-      <section class="card col-students">
+      <details class="card col-students setup-details" open>
+        <summary>2. Klasse <span id="countStudents" class="meta">0</span></summary>
+        <div class="setup-body">
         <h2>2. Klasse</h2>
         <div class="row">
           <button id="btnPhoto" type="button">Foto/Bild</button>
@@ -247,9 +257,12 @@
         </div>
         <input id="fileList" type="file" accept=".csv,.txt,text/plain,text/csv" hidden />
         <div id="chips" class="chips"></div>
-      </section>
+        </div>
+      </details>
 
-      <section class="card col-rules">
+      <details class="card col-rules setup-details" open>
+        <summary>3. Regeln <span id="countRules" class="meta">0</span></summary>
+        <div class="setup-body">
         <h2>3. Regeln</h2>
         <div class="row">
           <select id="ruleA" aria-label="Schüler A"></select>
@@ -266,7 +279,8 @@
           <button id="btnAddRule" type="button">+</button>
         </div>
         <div id="rules" class="rules"></div>
-      </section>
+        </div>
+      </details>
     </aside>
 
     <section class="stage-wrap">
@@ -290,9 +304,7 @@
 
   <nav class="mobile-nav" aria-label="Ansicht wechseln">
     <button id="tabRoom" class="active" type="button">Plan</button>
-    <button id="tabLayout" type="button">Raum</button>
-    <button id="tabStudents" type="button">Klasse</button>
-    <button id="tabRules" type="button">Regeln</button>
+    <button id="tabSetup" type="button">Klasse, Raum &amp; Regeln</button>
   </nav>
 
   <dialog id="photoDialog">
@@ -602,6 +614,7 @@
       }
 
       function renderStudents() {
+        if ($("countStudents")) $("countStudents").textContent = String(state.students.length);
         const box = $("chips"); box.innerHTML = "";
         for (const name of state.students) {
           const c = document.createElement("span"); c.className = "chip";
@@ -626,6 +639,7 @@
       }
 
       function renderRules() {
+        if ($("countRules")) $("countRules").textContent = String(state.rules.length);
         const box = $("rules"); box.innerHTML = "";
         const labels = {
           not_close: "nicht nah (neben/gegenüber)",
@@ -651,11 +665,18 @@
         if (!state.swap) {
           state.swap = { id: it.id, idx };
           renderRoom();
-          setStatus("Zweiten Platz zum Tauschen antippen.", "");
+          const name = it.seats[idx] || `Platz ${idx + 1}`;
+          setStatus(`${name} gewählt – zweiten Platz antippen.`, "");
+          return;
+        }
+        if (state.swap.id === it.id && state.swap.idx === idx) {
+          state.swap = null;
+          renderRoom();
+          setStatus("Auswahl aufgehoben.", "");
           return;
         }
         const a = state.items.find(x => x.id === state.swap.id);
-        if (a && a.seats) {
+        if (a && a.seats && it.seats) {
           [a.seats[state.swap.idx], it.seats[idx]] = [it.seats[idx], a.seats[state.swap.idx]];
         }
         state.swap = null;
@@ -725,9 +746,10 @@
               const isSwap = state.swap && state.swap.id === it.id && state.swap.idx === idx;
               s.className = "seat" + (student ? "" : " empty") + (isSwap ? " swap" : "");
               s.textContent = student || `Platz ${idx + 1}`;
-              s.onclick = e => {
+              s.onpointerdown = e => {
                 if (!state.swapMode) return;
                 e.stopPropagation();
+                e.preventDefault();
                 handleSeatSwap(it, idx);
               };
               s.ondblclick = e => {
@@ -740,7 +762,7 @@
           }
 
           el.onpointerdown = e => {
-            if (state.swapMode && e.target.classList.contains("seat")) return;
+            if (state.swapMode && (e.target.classList.contains("seat") || e.target.closest(".seat"))) return;
             e.stopPropagation();
             state.selectedId = it.id;
             room.querySelectorAll(".el.selected").forEach(n => n.classList.remove("selected"));
@@ -771,15 +793,12 @@
 
       function setMobileTab(tab) {
         $("app").dataset.tab = tab;
-        ["tabRoom", "tabLayout", "tabStudents", "tabRules"].forEach(id => $(id).classList.remove("active"));
-        const map = { room: "tabRoom", layout: "tabLayout", students: "tabStudents", rules: "tabRules" };
-        $(map[tab]).classList.add("active");
+        $("tabRoom").classList.toggle("active", tab === "room");
+        $("tabSetup").classList.toggle("active", tab === "setup");
         if (tab === "room") applyRoomScale();
       }
       $("tabRoom").onclick = () => setMobileTab("room");
-      $("tabLayout").onclick = () => setMobileTab("layout");
-      $("tabStudents").onclick = () => setMobileTab("students");
-      $("tabRules").onclick = () => setMobileTab("rules");
+      $("tabSetup").onclick = () => setMobileTab("setup");
 
       $("btnSwapMode").onclick = () => {
         state.swapMode = !state.swapMode;
