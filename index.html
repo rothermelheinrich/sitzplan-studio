@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Sitzplan-Studio" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>Sitzplan-Studio</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(37, 99, 235, 0.14); }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 921px) {
+      body { padding-bottom: 18px; }
+    }
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center; justify-content: space-between;
+    }
+    .title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title-group h1 { margin: 0; font-size: 1.05rem; }
+    .offline-pill {
+      font-size: 0.72rem; font-weight: 700; color: var(--ok);
+      background: #dcfce7; border: 1px solid #86efac; border-radius: 999px; padding: 2px 8px;
+    }
+    .class-input { border: 1px solid var(--border); background: #f8fafc; border-radius: 6px; padding: 5px 9px; font-weight: 600; width: 155px; }
+    .class-select { border: 1px solid var(--border); background: #f8fafc; border-radius: 6px; padding: 5px 8px; font-size: 0.85rem; max-width: 190px; }
+    .meta { font-size: 0.82rem; color: var(--muted); }
+    .bar-actions { display: flex; gap: 6px; align-items: center; position: relative; flex-wrap: wrap; }
+    button, select, input, textarea { font: inherit; border-radius: 7px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 6px 10px; }
+    @media (max-width: 920px) {
+      button, select, input, textarea { font-size: 16px; }
+      .class-input, .class-select { font-size: 16px; }
+    }
+    button { cursor: pointer; font-weight: 600; font-size: 0.88rem; min-height: 38px; }
+    button:hover:not(:disabled) { background: #e2e8f0; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.active-toggle { background: #dbeafe; border-color: var(--accent); color: #1d4ed8; }
+    .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .primary:hover:not(:disabled) { background: #1d4ed8; }
+    .menu {
+      position: absolute; right: 0; top: 44px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,.12);
+      display: none; flex-direction: column; min-width: 240px; padding: 4px; z-index: 50;
+    }
+    .menu.open { display: flex; }
+    .menu button { border: none; text-align: left; background: transparent; padding: 10px 12px; border-radius: 6px; }
+    .menu button:hover { background: #f1f5f9; }
+    .menu .danger-item { color: var(--danger); }
+
+    .app {
+      display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px;
+      padding: 14px; max-width: 1520px; margin: 0 auto; align-items: start;
+    }
+    .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .card h2 { margin: 0 0 8px; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center; }
+    .link-btn { border: none; background: transparent; color: var(--muted); font-size: 0.78rem; padding: 2px 4px; text-decoration: underline; min-height: auto; }
+    .row { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .row > * { flex: 1 1 110px; min-width: 0; }
+    textarea { width: 100%; min-height: 68px; resize: vertical; font-size: 0.88rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 150px; overflow-y: auto; margin-top: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: 4px 10px; font-size: 0.82rem; }
+    .chip button { border: none; background: transparent; padding: 0 2px; font-size: 1rem; line-height: 1; color: var(--muted); min-height: auto; }
+    .chip button:hover { color: var(--danger); }
+    .rules { display: flex; flex-direction: column; gap: 4px; max-height: 165px; overflow-y: auto; margin-top: 6px; }
+    .rule-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.82rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; }
+    .rule-item button { border: none; background: transparent; color: var(--muted); padding: 0 4px; min-height: auto; }
+    .status { font-size: 0.82rem; color: var(--muted); min-height: 18px; }
+    .status.ok { color: var(--ok); font-weight: 600; }
+    .status.warn { color: var(--danger); font-weight: 600; }
+
+    dialog {
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      max-width: 460px; width: calc(100% - 24px); max-height: 90dvh; overflow-y: auto;
+    }
+    dialog::backdrop { background: rgba(15,23,42,.45); }
+    .photo-preview { width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); display: none; margin: 8px 0; background: #0f172a; }
+
+    .stage-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; min-width: 0; }
+    .stage-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .stage-toolbar .group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .print-header { display: none; margin-bottom: 10px; font-weight: 700; font-size: 1.05rem; }
+    .stage-scroll {
+      overflow: auto; -webkit-overflow-scrolling: touch;
+      border-radius: 8px; background: #f8fafc; padding: 20px; min-width: 0;
+    }
+    .room-scaler { width: 840px; height: 540px; transform-origin: top left; }
+    .room {
+      position: relative; width: 840px; height: 540px; background: #fff;
+      background-image: linear-gradient(to right, rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.18) 1px, transparent 1px);
+      background-size: 30px 30px; border: 2px solid #475569; border-radius: 6px; touch-action: none; user-select: none;
+    }
+
+    .wall-tag {
+      position: absolute;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #475569;
+      background: rgba(255, 255, 255, 0.98);
+      border: 1.5px solid #94a3b8;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: grab;
+      touch-action: none;
+      white-space: nowrap;
+      z-index: 20;
+      box-shadow: 0 2px 6px rgba(15,23,42,.12);
+    }
+    .wall-tag::after { content: ""; position: absolute; inset: -14px -16px; }
+    .wall-tag:active { cursor: grabbing; outline: 2.5px solid var(--accent); border-color: var(--accent); }
+
+    .el { position: absolute; border-radius: 7px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: grab; }
+    .el.selected { outline: 2.5px solid var(--accent); z-index: 10; }
+    .el.board { background: #1e3a2f; color: #ecfdf5; font-weight: 700; font-size: 0.82rem; letter-spacing: .04em; }
+    .el.desk { background: #fef3c7; border: 2px solid #b45309; color: #78350f; font-weight: 700; font-size: 0.78rem; }
+    .el.single, .el.double, .el.quad { background: #fff; border: 2px solid #475569; padding: 5px; }
+    .lbl { display: inline-block; white-space: nowrap; pointer-events: none; }
+    .lbl.r90 { transform: rotate(-90deg); }
+    .lbl.r180 { transform: rotate(180deg); }
+    .lbl.r270 { transform: rotate(90deg); }
+    .seats { display: flex; gap: 5px; width: 100%; height: 100%; }
+    .seats.v { flex-direction: column; }
+    .seats.grid4 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 5px; }
+    .seat { flex: 1; border-radius: 5px; border: 1px solid #93c5fd; background: #eff6ff; color: #1e3a8a; font-weight: 700; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; word-break: break-word; }
+    .seat.empty { background: #f8fafc; border-style: dashed; border-color: #94a3b8; color: #64748b; font-weight: 400; font-style: italic; }
+    .seat.swap { outline: 2.5px solid #ea580c; background: #ffedd5; }
+
+    .mobile-nav {
+      display: none;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: var(--card); border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      gap: 6px;
+    }
+    .mobile-nav button { flex: 1; min-height: 44px; font-size: 0.85rem; }
+    .mobile-nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; padding: 10px; }
+      .mobile-nav { display: flex; }
+      .app[data-tab="room"] .col { display: none; }
+      .app[data-tab="room"] .stage-wrap { display: block; }
+      .app:not([data-tab="room"]) .stage-wrap { display: none; }
+      .app[data-tab="room"] .col-room,
+      .app[data-tab="students"] .col-students,
+      .app[data-tab="rules"] .col-rules { display: flex; }
+      .app[data-tab="students"] .col-room,
+      .app[data-tab="students"] .col-rules,
+      .app[data-tab="rules"] .col-room,
+      .app[data-tab="rules"] .col-students { display: none; }
+    }
+
+    @page { size: landscape; margin: 10mm; }
+    @media print {
+      header, .col, .mobile-nav, .stage-toolbar, dialog { display: none !important; }
+      body { padding-bottom: 0; background: #fff; }
+      .app { display: block; padding: 0; max-width: none; }
+      .stage-wrap, .stage-scroll { border: none; padding: 0; overflow: visible; background: #fff; }
+      .print-header { display: block; }
+      .room-scaler { transform: none !important; width: 840px !important; height: 540px !important; }
+      .room { border: 1.5px solid #0f172a; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Sitzplan-Studio</h1>
+      <span class="offline-pill">100 % Offline</span>
+      <select id="classPicker" class="class-select" aria-label="Gespeicherte Klasse wählen"></select>
+      <input id="className" class="class-input" value="" placeholder="Klassenname" aria-label="Klassenname" />
+      <button id="btnNewClassInline" type="button">+ Neu</button>
+      <span id="stats" class="meta">8 Plätze · 0 SuS</span>
+    </div>
+    <div class="bar-actions">
+      <button id="btnSolve" class="primary">Berechnen</button>
+      <button id="btnPrint">PDF</button>
+      <button id="btnMenu">Datei ▾</button>
+      <div id="menu" class="menu">
+        <button id="btnNewClass" type="button">Neue Klasse anlegen</button>
+        <button id="btnSave" type="button">Projekt speichern (.json)</button>
+        <button id="btnLoad" type="button">Projekt laden (.json)</button>
+        <button id="btnClearSeats" type="button">Plätze leeren</button>
+        <button id="btnPrivacyInfo" type="button">Datenschutz (Offline-Hinweis)</button>
+        <button id="btnDeleteClass" class="danger-item" type="button">Gespeicherte Klasse löschen</button>
+      </div>
+      <input id="fileJson" type="file" accept=".json,application/json" hidden />
+    </div>
+  </header>
+
+  <main id="app" class="app" data-tab="room">
+    <aside class="col">
+      <section class="card col-room">
+        <h2>1. Raum <button id="btnClearRoom" class="link-btn" type="button">Reset</button></h2>
+        <div class="row">
+          <select id="elKind" aria-label="Elementart">
+            <option value="double">Doppeltisch</option>
+            <option value="single">Einzeltisch</option>
+            <option value="quad">Vierertisch</option>
+            <option value="board">Tafel</option>
+            <option value="desk">Lehrerpult</option>
+          </select>
+          <button id="addElement" type="button">+ Hinzufügen</button>
+        </div>
+        <div class="row">
+          <button id="btnRotate" type="button">Drehen</button>
+          <button id="btnDelete" type="button">Löschen</button>
+          <input id="labelEdit" placeholder="Beschriftung" disabled />
+        </div>
+      </section>
+
+      <section class="card col-students">
+        <h2>2. Klasse</h2>
+        <div class="row">
+          <button id="btnPhoto" type="button">Foto/Bild</button>
+          <button id="btnFile" type="button">CSV/TXT</button>
+        </div>
+        <textarea id="bulkInput" placeholder="Liste einfügen (eine Zeile pro Kind, CSV oder Tab)..."></textarea>
+        <div class="row" style="margin-top:6px;">
+          <button id="btnImportBulk" type="button">Liste übernehmen</button>
+        </div>
+        <input id="fileList" type="file" accept=".csv,.txt,text/plain,text/csv" hidden />
+        <div id="chips" class="chips"></div>
+      </section>
+
+      <section class="card col-rules">
+        <h2>3. Regeln</h2>
+        <div class="row">
+          <select id="ruleA" aria-label="Schüler A"></select>
+          <select id="ruleKind" aria-label="Regelart">
+            <option value="not_close">nicht nah (neben/gegenüber)</option>
+            <option value="pair_with">Lernpartner neben</option>
+            <option value="front">vorne sitzen</option>
+            <option value="back">hinten sitzen</option>
+            <option value="solo">Einzelplatz</option>
+            <option value="away_door">weg von Tür</option>
+            <option value="away_window">weg vom Fenster</option>
+          </select>
+          <select id="ruleB" aria-label="Schüler B"></select>
+          <button id="btnAddRule" type="button">+</button>
+        </div>
+        <div id="rules" class="rules"></div>
+      </section>
+    </aside>
+
+    <section class="stage-wrap">
+      <div class="stage-toolbar">
+        <div class="group">
+          <button id="btnSwapMode" type="button">1-Tap Tausch: Aus</button>
+          <button id="btnFit" type="button" class="active-toggle">Einpassen</button>
+          <button id="btnZoomOut" type="button" aria-label="Verkleinern">−</button>
+          <button id="btnZoomIn" type="button" aria-label="Vergrößern">+</button>
+        </div>
+        <div id="status" class="status">Doppeltippen oder 1-Tap Tausch wechselt Namen.</div>
+      </div>
+      <div id="printHeader" class="print-header"></div>
+      <div class="stage-scroll">
+        <div id="roomScaler" class="room-scaler">
+          <div id="room" class="room"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-nav" aria-label="Ansicht wechseln">
+    <button id="tabRoom" class="active" type="button">Plan</button>
+    <button id="tabLayout" type="button">Raum</button>
+    <button id="tabStudents" type="button">Klasse</button>
+    <button id="tabRules" type="button">Regeln</button>
+  </nav>
+
+  <dialog id="photoDialog">
+    <h3 style="margin:0 0 6px;">Klassenliste abfotografieren</h3>
+    <p class="meta" style="margin:0 0 8px;">Bleibt vollständig lokal auf dem Gerät. Bild wählen/aufnehmen und Namen zeilenweise übernehmen.</p>
+    <input id="photoInput" type="file" accept="image/*" style="width:100%;" />
+    <div id="photoError" class="status warn" style="display:none;"></div>
+    <img id="photoPreview" class="photo-preview" alt="Vorschau" />
+    <textarea id="photoNames" placeholder="Namen aus dem Foto eintragen (1 pro Zeile)..." style="margin-top:8px; min-height:110px;"></textarea>
+    <div class="row" style="margin-top:10px; justify-content:flex-end;">
+      <button id="photoCancel" type="button">Schließen</button>
+      <button id="photoApply" class="primary" type="button">Übernehmen</button>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      const GRID = 30;
+      const STORAGE_KEY = "sitzplan_studio_classes_v1";
+
+      const defaultItems = () => ([
+        { id: "b1", kind: "board", label: "TAFEL", x: 240, y: 15, w: 360, h: 36, rot: 0 },
+        { id: "d1", kind: "desk", label: "LEHRERPULT", x: 60, y: 75, w: 120, h: 48, rot: 0 },
+        { id: "t1", kind: "double", label: "Tisch 1", x: 180, y: 180, w: 150, h: 66, rot: 0, seats: [null, null] },
+        { id: "t2", kind: "double", label: "Tisch 2", x: 480, y: 180, w: 150, h: 66, rot: 0, seats: [null, null] },
+        { id: "t3", kind: "double", label: "Tisch 3", x: 180, y: 315, w: 150, h: 66, rot: 0, seats: [null, null] },
+        { id: "t4", kind: "double", label: "Tisch 4", x: 480, y: 315, w: 150, h: 66, rot: 0, seats: [null, null] }
+      ]);
+
+      const defaultWalls = () => ([
+        { id: "w_win", label: "FENSTER", side: "left", pos: 0.5 },
+        { id: "w_door", label: "TÜR", side: "right", pos: 0.5 }
+      ]);
+
+      const state = {
+        app: "Sitzplan-Studio",
+        privacy: "local-only",
+        classId: "cls_default",
+        className: "",
+        students: [],
+        rules: [],
+        walls: defaultWalls(),
+        items: defaultItems(),
+        selectedId: null,
+        swap: null,
+        swapMode: false,
+        fitMode: true,
+        zoom: 1
+      };
+
+      const $ = id => document.getElementById(id);
+      window.addEventListener("error", ev => {
+        setStatus("Fehler: " + (ev.message || "Unbekannt"), "warn");
+      });
+
+      const room = $("room");
+      const snap = v => Math.round(v / GRID) * GRID;
+      const clamp = (v, s, max) => Math.max(0, Math.min(max - s, v));
+      const clamp01 = v => Math.max(0.08, Math.min(0.92, v));
+      const setStatus = (msg, cls = "") => { const el = $("status"); el.textContent = msg; el.className = "status " + cls; };
+
+      const needsSecondStudent = kind => kind === "not_close" || kind === "not_next" || kind === "not_opposite" || kind === "pair_with";
+
+      function normalizeRules(rules) {
+        if (!Array.isArray(rules)) return [];
+        return rules.map(r => (r.kind === "not_next" || r.kind === "not_opposite") ? { ...r, kind: "not_close" } : r);
+      }
+
+      function loadClassesStore() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; }
+      }
+
+      function saveCurrentClass() {
+        const store = loadClassesStore();
+        const name = $("className").value.trim() || "Unbenannte Klasse";
+        state.className = name;
+        store[state.classId] = {
+          id: state.classId,
+          name,
+          students: state.students,
+          rules: state.rules,
+          walls: state.walls,
+          items: state.items,
+          updatedAt: Date.now()
+        };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch {}
+        renderClassPicker(store);
+      }
+
+      function renderClassPicker(store = loadClassesStore()) {
+        const picker = $("classPicker");
+        const entries = Object.values(store).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        picker.innerHTML = "";
+        if (!entries.length) {
+          const opt = document.createElement("option");
+          opt.value = state.classId;
+          opt.textContent = "Aktuelle Klasse";
+          picker.appendChild(opt);
+          return;
+        }
+        for (const cls of entries) {
+          const opt = document.createElement("option");
+          opt.value = cls.id;
+          opt.textContent = `${cls.name} (${(cls.students || []).length})`;
+          if (cls.id === state.classId) opt.selected = true;
+          picker.appendChild(opt);
+        }
+      }
+
+      function applyClassRecord(cls) {
+        state.classId = cls.id || ("cls_" + Date.now());
+        state.className = cls.name || "";
+        state.students = Array.isArray(cls.students) ? cls.students : [];
+        state.rules = normalizeRules(cls.rules);
+        state.walls = Array.isArray(cls.walls) ? cls.walls : defaultWalls();
+        state.items = Array.isArray(cls.items) ? cls.items : defaultItems();
+        state.selectedId = null;
+        state.swap = null;
+        $("className").value = state.className;
+        renderStudents(); renderRules(); renderRoom(); syncLabel(); renderClassPicker();
+      }
+
+      function createNewClass() {
+        saveCurrentClass();
+        applyClassRecord({ id: "cls_" + Date.now(), name: "", students: [], rules: [], walls: defaultWalls(), items: defaultItems() });
+        saveCurrentClass();
+        $("className").focus();
+      }
+
+      function applyWallPosition(el, w) {
+        const pct = (w.pos * 100).toFixed(2) + "%";
+        el.style.left = el.style.right = el.style.top = el.style.bottom = "auto";
+        if (w.side === "top") {
+          el.style.top = "-14px"; el.style.left = pct; el.style.transform = "translate(-50%, 0)";
+        } else if (w.side === "bottom") {
+          el.style.bottom = "-14px"; el.style.left = pct; el.style.transform = "translate(-50%, 0)";
+        } else if (w.side === "left") {
+          el.style.left = "0px"; el.style.top = pct; el.style.transform = "translate(-50%, -50%) rotate(-90deg)";
+        } else {
+          el.style.right = "0px"; el.style.top = pct; el.style.transform = "translate(50%, -50%) rotate(90deg)";
+        }
+      }
+
+      function getWallCoords(side, pos) {
+        const W = 840, H = 540;
+        if (side === "top") return { x: W * pos, y: 0 };
+        if (side === "bottom") return { x: W * pos, y: H };
+        if (side === "left") return { x: 0, y: H * pos };
+        return { x: W, y: H * pos };
+      }
+
+      function getCurrentScale() {
+        const scroll = document.querySelector(".stage-scroll");
+        const availW = Math.max(260, (scroll?.clientWidth || window.innerWidth) - 40);
+        return state.fitMode ? Math.min(1, availW / 840) : state.zoom;
+      }
+
+      function applyRoomScale() {
+        const scaler = $("roomScaler");
+        const scale = getCurrentScale();
+        scaler.style.transform = `scale(${scale})`;
+        scaler.style.width = `${840 * scale}px`;
+        scaler.style.height = `${540 * scale}px`;
+      }
+
+      function addItem(kind) {
+        const spec = {
+          board: { label: "TAFEL", x: 270, y: 30, w: 300, h: 36, rot: 0 },
+          desk: { label: "LEHRERPULT", x: 90, y: 90, w: 120, h: 48, rot: 0 },
+          single: { label: "Tisch", x: 240, y: 240, w: 84, h: 66, rot: 0, seats: [null] },
+          double: { label: "Tisch", x: 240, y: 240, w: 150, h: 66, rot: 0, seats: [null, null] },
+          quad: { label: "Vierertisch", x: 240, y: 210, w: 180, h: 120, rot: 0, seats: [null, null, null, null] }
+        }[kind];
+        const id = "i_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        state.items.push({ id, kind, ...spec, seats: spec.seats ? [...spec.seats] : undefined });
+        state.selectedId = id;
+        renderRoom(); syncLabel(); saveCurrentClass();
+      }
+
+      function addStudents(raw) {
+        const names = String(raw || "")
+          .split(/[
+,;	]+/)
+          .map(s => s.replace(/\s+/g, " ").trim())
+          .filter(Boolean);
+        let added = 0;
+        for (const n of names) if (!state.students.includes(n)) { state.students.push(n); added++; }
+        renderStudents(); renderRoom(); saveCurrentClass();
+        if (added) setStatus(`${added} Name(n) übernommen.`, "ok");
+      }
+
+      function syncLabel() {
+        const it = state.items.find(x => x.id === state.selectedId);
+        $("labelEdit").disabled = !it;
+        $("labelEdit").value = it ? it.label : "";
+      }
+
+      function getSeats() {
+        const out = [];
+        for (const it of state.items) {
+          if (!it.seats) continue;
+          const v = it.rot === 90 || it.rot === 270;
+          if (it.kind === "quad" || it.seats.length === 4) {
+            const offsets = [[.25, .25], [.75, .25], [.25, .75], [.75, .75]];
+            it.seats.forEach((student, idx) => {
+              const [ox, oy] = offsets[idx] || [.5, .5];
+              out.push({ it, idx, cx: it.x + it.w * ox, cy: it.y + it.h * oy, student });
+            });
+            continue;
+          }
+          it.seats.forEach((student, idx) => {
+            const cx = it.x + (v ? it.w * .5 : (it.seats.length === 2 ? it.w * (idx ? .75 : .25) : it.w * .5));
+            const cy = it.y + (v ? (it.seats.length === 2 ? it.h * (idx ? .75 : .25) : it.h * .5) : it.h * .5);
+            out.push({ it, idx, cx, cy, student });
+          });
+        }
+        return out;
+      }
+
+      function solve() {
+        const seats = getSeats();
+        if (!state.students.length) { setStatus("Zuerst Namen hinzufügen.", "warn"); return; }
+        if (state.students.length > seats.length) {
+          setStatus(`Zu wenig Plätze (${seats.length} für ${state.students.length}).`, "warn");
+          return;
+        }
+        const board = state.items.find(x => x.kind === "board");
+        const boardY = board ? board.y + board.h : 50;
+        const winWall = state.walls.find(w => w.label.toUpperCase().includes("FENSTER"));
+        const doorWall = state.walls.find(w => w.label.toUpperCase().includes("TÜR") || w.label.toUpperCase().includes("TUER"));
+        const winPt = winWall ? getWallCoords(winWall.side, winWall.pos) : null;
+        const doorPt = doorWall ? getWallCoords(doorWall.side, doorWall.pos) : null;
+        const dist = (a, pt) => Math.hypot(a.cx - pt.x, a.cy - pt.y);
+
+        const neighbor = (a, b) => {
+          if (a.it.id === b.it.id) {
+            if (a.it.kind === "quad" || a.it.seats.length === 4) {
+              return (a.idx ^ b.idx) === 1 || Math.abs(a.idx - b.idx) === 2;
+            }
+            return Math.abs(a.idx - b.idx) === 1;
+          }
+          return Math.abs(a.cy - b.cy) < 45 && Math.abs(a.cx - b.cx) < 190;
+        };
+        const opposite = (a, b) => {
+          if (a.it.id === b.it.id && (a.it.kind === "quad" || a.it.seats.length === 4)) {
+            return (a.idx === 0 && b.idx === 3) || (a.idx === 3 && b.idx === 0) || (a.idx === 1 && b.idx === 2) || (a.idx === 2 && b.idx === 1);
+          }
+          return a.it.id !== b.it.id && Math.abs(a.cx - b.cx) < 55 && Math.abs(a.cy - b.cy) > 55 && Math.abs(a.cy - b.cy) < 220;
+        };
+
+        const scoreAssign = assign => {
+          let score = 0;
+          for (const r of state.rules) {
+            const iA = assign.indexOf(r.a);
+            if (iA < 0) continue;
+            const sA = seats[iA];
+            if (r.kind === "front") { if (sA.cy - boardY > 210) score++; continue; }
+            if (r.kind === "back") { if (sA.cy - boardY < 180) score++; continue; }
+            if (r.kind === "solo") { if (sA.it.seats.length > 1) score++; continue; }
+            if (r.kind === "away_door" && doorPt) { if (dist(sA, doorPt) < 150) score++; continue; }
+            if (r.kind === "away_window" && winPt) { if (dist(sA, winPt) < 150) score++; continue; }
+
+            const iB = assign.indexOf(r.b);
+            if (iB < 0) continue;
+            const sB = seats[iB];
+            if (r.kind === "not_close" && (neighbor(sA, sB) || opposite(sA, sB))) score++;
+            if (r.kind === "not_next" && neighbor(sA, sB)) score++;
+            if (r.kind === "not_opposite" && opposite(sA, sB)) score++;
+            if (r.kind === "pair_with" && !neighbor(sA, sB)) score++;
+          }
+          return score;
+        };
+
+        let best = null, bestScore = Infinity;
+        for (let restart = 0; restart < 50; restart++) {
+          const pool = [...state.students].sort(() => Math.random() - .5);
+          let cur = seats.map((_, i) => pool[i] ?? null);
+          let curScore = scoreAssign(cur);
+
+          for (let step = 0; step < 350; step++) {
+            if (curScore === 0) break;
+            const i = Math.floor(Math.random() * cur.length);
+            const j = Math.floor(Math.random() * cur.length);
+            if (i === j) continue;
+            const next = cur.slice();
+            [next[i], next[j]] = [next[j], next[i]];
+            const nextScore = scoreAssign(next);
+            const temp = 1.2 * (1 - step / 350);
+            if (nextScore <= curScore || Math.random() < Math.exp((curScore - nextScore) / Math.max(0.05, temp))) {
+              cur = next;
+              curScore = nextScore;
+            }
+          }
+
+          if (curScore < bestScore) { bestScore = curScore; best = cur; }
+          if (bestScore === 0) break;
+        }
+
+        if (bestScore > 0) {
+          setStatus(`Kein regelkonformer Sitzplan möglich (${bestScore} Regelkonflikt(e)). Plätze nicht vergeben.`, "warn");
+          return;
+        }
+
+        seats.forEach((s, i) => { s.it.seats[s.idx] = best[i]; });
+        renderRoom();
+        saveCurrentClass();
+        setStatus("Sitzplan erfüllt alle Regeln.", "ok");
+      }
+
+      function renderStudents() {
+        const box = $("chips"); box.innerHTML = "";
+        for (const name of state.students) {
+          const c = document.createElement("span"); c.className = "chip";
+          c.textContent = name;
+          const x = document.createElement("button"); x.type = "button"; x.textContent = "×";
+          x.onclick = () => {
+            state.students = state.students.filter(s => s !== name);
+            state.rules = state.rules.filter(r => r.a !== name && r.b !== name);
+            state.items.forEach(i => { if (i.seats) i.seats = i.seats.map(s => s === name ? null : s); });
+            renderStudents(); renderRules(); renderRoom(); saveCurrentClass();
+          };
+          c.appendChild(x); box.appendChild(c);
+        }
+        const prevA = $("ruleA").value, prevB = $("ruleB").value;
+        [$("ruleA"), $("ruleB")].forEach((sel, idx) => {
+          sel.innerHTML = "";
+          state.students.forEach(n => { const o = document.createElement("option"); o.value = o.textContent = n; sel.appendChild(o); });
+          if (idx === 0 && state.students.includes(prevA)) sel.value = prevA;
+          else if (idx === 1 && state.students.includes(prevB)) sel.value = prevB;
+          else if (idx === 1 && state.students.length > 1) sel.selectedIndex = 1;
+        });
+      }
+
+      function renderRules() {
+        const box = $("rules"); box.innerHTML = "";
+        const labels = {
+          not_close: "nicht nah (neben/gegenüber)",
+          not_next: "nicht nah (neben/gegenüber)",
+          not_opposite: "nicht nah (neben/gegenüber)",
+          pair_with: "Lernpartner neben",
+          front: "vorne sitzen",
+          back: "hinten sitzen",
+          solo: "Einzelplatz",
+          away_door: "weg von Tür",
+          away_window: "weg vom Fenster"
+        };
+        for (const r of state.rules) {
+          const row = document.createElement("div"); row.className = "rule-item";
+          row.textContent = needsSecondStudent(r.kind) ? `${r.a} · ${labels[r.kind]} · ${r.b}` : `${r.a} · ${labels[r.kind]}`;
+          const x = document.createElement("button"); x.type = "button"; x.textContent = "×";
+          x.onclick = () => { state.rules = state.rules.filter(k => k.id !== r.id); renderRules(); saveCurrentClass(); };
+          row.appendChild(x); box.appendChild(row);
+        }
+      }
+
+      function handleSeatSwap(it, idx) {
+        if (!state.swap) {
+          state.swap = { id: it.id, idx };
+          renderRoom();
+          setStatus("Zweiten Platz zum Tauschen antippen.", "");
+          return;
+        }
+        const a = state.items.find(x => x.id === state.swap.id);
+        if (a && a.seats) {
+          [a.seats[state.swap.idx], it.seats[idx]] = [it.seats[idx], a.seats[state.swap.idx]];
+        }
+        state.swap = null;
+        renderRoom();
+        saveCurrentClass();
+        setStatus("Plätze getauscht.", "ok");
+      }
+
+      function renderRoom() {
+        room.innerHTML = "";
+        const seats = getSeats();
+        $("stats").textContent = `${seats.length} Plätze · ${state.students.length} SuS`;
+
+        for (const w of state.walls) {
+          const tag = document.createElement("div");
+          tag.className = "wall-tag";
+          tag.textContent = w.label;
+          applyWallPosition(tag, w);
+
+          tag.onpointerdown = e => {
+            e.stopPropagation();
+            try { tag.setPointerCapture(e.pointerId); } catch {}
+            const move = ev => {
+              const rect = room.getBoundingClientRect();
+              const x = Math.max(0, Math.min(rect.width, ev.clientX - rect.left));
+              const y = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
+              const dists = [
+                { side: "top", d: y, pos: x / rect.width },
+                { side: "bottom", d: rect.height - y, pos: x / rect.width },
+                { side: "left", d: x, pos: y / rect.height },
+                { side: "right", d: rect.width - x, pos: y / rect.height }
+              ];
+              dists.sort((a, b) => a.d - b.d);
+              w.side = dists[0].side;
+              w.pos = clamp01(dists[0].pos);
+              applyWallPosition(tag, w);
+            };
+            const up = () => {
+              tag.removeEventListener("pointermove", move);
+              tag.removeEventListener("pointerup", up);
+              tag.removeEventListener("pointercancel", up);
+              saveCurrentClass();
+            };
+            tag.addEventListener("pointermove", move);
+            tag.addEventListener("pointerup", up);
+            tag.addEventListener("pointercancel", up);
+          };
+          room.appendChild(tag);
+        }
+
+        for (const it of state.items) {
+          const el = document.createElement("div");
+          el.className = `el ${it.kind}` + (it.id === state.selectedId ? " selected" : "");
+          el.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;`;
+
+          if (it.kind === "board" || it.kind === "desk") {
+            const lbl = document.createElement("span");
+            lbl.className = "lbl" + (it.rot ? " r" + it.rot : "");
+            lbl.textContent = it.label;
+            el.appendChild(lbl);
+          } else {
+            const isQuad = it.kind === "quad" || it.seats.length === 4;
+            const wrap = document.createElement("div");
+            wrap.className = "seats" + (isQuad ? " grid4" : (it.rot === 90 || it.rot === 270 ? " v" : ""));
+            it.seats.forEach((student, idx) => {
+              const s = document.createElement("div");
+              const isSwap = state.swap && state.swap.id === it.id && state.swap.idx === idx;
+              s.className = "seat" + (student ? "" : " empty") + (isSwap ? " swap" : "");
+              s.textContent = student || `Platz ${idx + 1}`;
+              s.onclick = e => {
+                if (!state.swapMode) return;
+                e.stopPropagation();
+                handleSeatSwap(it, idx);
+              };
+              s.ondblclick = e => {
+                e.stopPropagation();
+                handleSeatSwap(it, idx);
+              };
+              wrap.appendChild(s);
+            });
+            el.appendChild(wrap);
+          }
+
+          el.onpointerdown = e => {
+            if (state.swapMode && e.target.classList.contains("seat")) return;
+            e.stopPropagation();
+            state.selectedId = it.id;
+            room.querySelectorAll(".el.selected").forEach(n => n.classList.remove("selected"));
+            el.classList.add("selected");
+            syncLabel();
+            try { el.setPointerCapture(e.pointerId); } catch {}
+            const scale = Math.max(0.1, getCurrentScale());
+            const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
+            const move = ev => {
+              it.x = clamp(snap(ox + (ev.clientX - sx) / scale), it.w, 840);
+              it.y = clamp(snap(oy + (ev.clientY - sy) / scale), it.h, 540);
+              el.style.left = it.x + "px"; el.style.top = it.y + "px";
+            };
+            const up = () => {
+              el.removeEventListener("pointermove", move);
+              el.removeEventListener("pointerup", up);
+              el.removeEventListener("pointercancel", up);
+              saveCurrentClass();
+            };
+            el.addEventListener("pointermove", move);
+            el.addEventListener("pointerup", up);
+            el.addEventListener("pointercancel", up);
+          };
+          room.appendChild(el);
+        }
+        applyRoomScale();
+      }
+
+      function setMobileTab(tab) {
+        $("app").dataset.tab = tab;
+        ["tabRoom", "tabLayout", "tabStudents", "tabRules"].forEach(id => $(id).classList.remove("active"));
+        const map = { room: "tabRoom", layout: "tabLayout", students: "tabStudents", rules: "tabRules" };
+        $(map[tab]).classList.add("active");
+        if (tab === "room") applyRoomScale();
+      }
+      $("tabRoom").onclick = () => setMobileTab("room");
+      $("tabLayout").onclick = () => setMobileTab("layout");
+      $("tabStudents").onclick = () => setMobileTab("students");
+      $("tabRules").onclick = () => setMobileTab("rules");
+
+      $("btnSwapMode").onclick = () => {
+        state.swapMode = !state.swapMode;
+        state.swap = null;
+        $("btnSwapMode").textContent = state.swapMode ? "1-Tap Tausch: An" : "1-Tap Tausch: Aus";
+        $("btnSwapMode").classList.toggle("active-toggle", state.swapMode);
+        renderRoom();
+      };
+      $("btnFit").onclick = () => {
+        state.fitMode = true;
+        state.zoom = 1;
+        $("btnFit").classList.add("active-toggle");
+        applyRoomScale();
+      };
+      $("btnZoomIn").onclick = () => {
+        state.fitMode = false;
+        state.zoom = Math.min(1.5, +(getCurrentScale() + 0.15).toFixed(2));
+        $("btnFit").classList.remove("active-toggle");
+        applyRoomScale();
+      };
+      $("btnZoomOut").onclick = () => {
+        state.fitMode = false;
+        state.zoom = Math.max(0.35, +(getCurrentScale() - 0.15).toFixed(2));
+        $("btnFit").classList.remove("active-toggle");
+        applyRoomScale();
+      };
+      window.addEventListener("resize", applyRoomScale);
+
+      $("classPicker").onchange = e => {
+        const store = loadClassesStore();
+        const chosen = store[e.target.value];
+        if (chosen) applyClassRecord(chosen);
+      };
+      $("className").oninput = () => saveCurrentClass();
+      $("btnNewClassInline").onclick = createNewClass;
+      $("btnNewClass").onclick = createNewClass;
+      $("btnDeleteClass").onclick = () => {
+        const store = loadClassesStore();
+        delete store[state.classId];
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch {}
+        const rest = Object.values(store);
+        if (rest.length) applyClassRecord(rest[0]);
+        else applyClassRecord({ id: "cls_" + Date.now(), name: "", students: [], rules: [], walls: defaultWalls(), items: defaultItems() });
+      };
+
+      $("btnSolve").onclick = solve;
+      $("btnPrint").onclick = () => {
+        saveCurrentClass();
+        const title = state.className || "Sitzplan-Studio";
+        $("printHeader").textContent = `${title} · ${new Date().toLocaleDateString("de-DE")}`;
+        window.print();
+      };
+      $("btnMenu").onclick = e => { e.stopPropagation(); $("menu").classList.toggle("open"); };
+      window.addEventListener("click", () => $("menu").classList.remove("open"));
+      window.addEventListener("keydown", e => {
+        if (e.key === "Escape") $("menu").classList.remove("open");
+      });
+      $("btnClearSeats").onclick = () => { state.items.forEach(i => { if (i.seats) i.seats.fill(null); }); state.swap = null; renderRoom(); saveCurrentClass(); };
+      $("btnPrivacyInfo").onclick = () => {
+        alert("Datenschutz (Offline-Modus): Alle Klassen, Namen, Regeln und Fotos verbleiben ausschließlich lokal auf Ihrem Gerät (localStorage / lokale Dateien). Es findet keine Übertragung ins Internet statt. Für Gerätewechsel bitte regelmäßig eine .json-Sicherung exportieren.");
+      };
+      $("btnSave").onclick = () => {
+        saveCurrentClass();
+        const exportObj = {
+          app: "Sitzplan-Studio",
+          privacy: "local-only",
+          classId: state.classId,
+          className: state.className,
+          students: state.students,
+          rules: state.rules,
+          walls: state.walls,
+          items: state.items
+        };
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json" }));
+        a.download = (state.className || "sitzplan-studio").toLowerCase().replace(/[^a-z0-9äöüß]+/gi, "-") + ".json";
+        a.click();
+      };
+      $("btnLoad").onclick = () => $("fileJson").click();
+      $("fileJson").onchange = e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const loaded = JSON.parse(r.result);
+            applyClassRecord({
+              id: loaded.classId || ("cls_" + Date.now()),
+              name: loaded.className || "",
+              students: loaded.students,
+              rules: loaded.rules,
+              walls: loaded.walls,
+              items: loaded.items
+            });
+            saveCurrentClass();
+            setStatus("Projekt geladen.", "ok");
+          } catch {
+            setStatus("Ungültige JSON-Datei.", "warn");
+          }
+        };
+        r.readAsText(f); e.target.value = "";
+      };
+
+      $("addElement").onclick = () => addItem($("elKind").value);
+      $("btnRotate").onclick = () => {
+        const it = state.items.find(x => x.id === state.selectedId); if (!it) return;
+        it.rot = (it.rot + 90) % 360; [it.w, it.h] = [it.h, it.w];
+        it.x = clamp(snap(it.x), it.w, 840); it.y = clamp(snap(it.y), it.h, 540);
+        renderRoom(); saveCurrentClass();
+      };
+      $("btnDelete").onclick = () => { state.items = state.items.filter(x => x.id !== state.selectedId); state.selectedId = null; renderRoom(); syncLabel(); saveCurrentClass(); };
+      $("btnClearRoom").onclick = () => { state.items = state.items.filter(x => x.kind === "board" || x.kind === "desk"); state.selectedId = null; renderRoom(); syncLabel(); saveCurrentClass(); };
+      $("labelEdit").oninput = () => { const it = state.items.find(x => x.id === state.selectedId); if (it) { it.label = $("labelEdit").value; renderRoom(); saveCurrentClass(); } };
+
+      $("btnImportBulk").onclick = () => { addStudents($("bulkInput").value); $("bulkInput").value = ""; };
+      $("btnFile").onclick = () => $("fileList").click();
+      $("fileList").onchange = e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => addStudents(r.result); r.readAsText(f); e.target.value = ""; };
+
+      const dlg = $("photoDialog");
+      $("btnPhoto").onclick = () => {
+        $("photoError").style.display = "none";
+        $("photoError").textContent = "";
+        if (typeof dlg.showModal === "function") dlg.showModal();
+        else dlg.setAttribute("open", "");
+      };
+      $("photoCancel").onclick = () => {
+        if (typeof dlg.close === "function") dlg.close();
+        else dlg.removeAttribute("open");
+      };
+      $("photoInput").onchange = e => {
+        const f = e.target.files?.[0];
+        const img = $("photoPreview");
+        const err = $("photoError");
+        err.style.display = "none";
+        err.textContent = "";
+        if (!f) return;
+        const r = new FileReader();
+        r.onerror = () => {
+          err.textContent = "Foto konnte nicht gelesen werden. Bitte ein Bild aus der Mediathek wählen oder Namen unten eintragen.";
+          err.style.display = "block";
+        };
+        r.onload = () => {
+          img.onerror = () => {
+            err.textContent = "Vorschau fehlgeschlagen. Du kannst die Namen trotzdem unten eintragen.";
+            err.style.display = "block";
+          };
+          img.src = r.result;
+          img.style.display = "block";
+        };
+        r.readAsDataURL(f);
+      };
+      $("photoApply").onclick = () => {
+        addStudents($("photoNames").value);
+        $("photoNames").value = "";
+        if (typeof dlg.close === "function") dlg.close();
+        else dlg.removeAttribute("open");
+      };
+
+      $("ruleKind").onchange = () => { $("ruleB").disabled = !needsSecondStudent($("ruleKind").value); };
+      $("btnAddRule").onclick = () => {
+        const a = $("ruleA").value, kind = $("ruleKind").value, b = $("ruleB").value;
+        if (!a) return;
+        if (needsSecondStudent(kind) && (!b || a === b)) return;
+        const bVal = needsSecondStudent(kind) ? b : "";
+        if (!state.rules.some(r => r.a === a && r.kind === kind && r.b === bVal)) {
+          state.rules.push({ id: "r_" + Date.now(), a, kind, b: bVal });
+          renderRules(); saveCurrentClass();
+        }
+      };
+      room.onpointerdown = () => { state.selectedId = null; renderRoom(); syncLabel(); };
+
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      const initialStore = loadClassesStore();
+      const firstCls = Object.values(initialStore).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+      if (firstCls) applyClassRecord(firstCls);
+      else { renderStudents(); renderRules(); renderRoom(); syncLabel(); renderClassPicker(initialStore); }
+    })();
+  </script>
+</body>
+</html>
