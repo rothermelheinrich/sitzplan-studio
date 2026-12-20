@@ -1,0 +1,10 @@
+{
+  "name": "Sitzplan-Studio",
+  "short_name": "Sitzplan-Studio",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#2563eb",
+  "description": "Offline-Sitzplan-App für Lehrkräfte – Schülerdaten bleiben lokal auf dem Gerät."
+}
