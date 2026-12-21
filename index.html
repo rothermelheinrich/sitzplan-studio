@@ -146,10 +146,10 @@
     .lbl.r90 { transform: rotate(-90deg); }
     .lbl.r180 { transform: rotate(180deg); }
     .lbl.r270 { transform: rotate(90deg); }
-    .seats { display: flex; gap: 5px; width: 100%; height: 100%; }
+    .seats { display: flex; gap: 4px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
     .seats.v { flex-direction: column; }
-    .seats.grid4 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 5px; }
-    .seat { flex: 1; border-radius: 5px; border: 1px solid #93c5fd; background: #eff6ff; color: #1e3a8a; font-weight: 700; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; word-break: break-word; }
+    .seats.grid4 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+    .seat { flex: 1; min-width: 0; min-height: 0; border-radius: 5px; border: 1px solid #93c5fd; background: #eff6ff; color: #1e3a8a; font-weight: 700; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px 4px; overflow: hidden; white-space: normal; line-height: 1.1; }
     .seat.empty { background: #f8fafc; border-style: dashed; border-color: #94a3b8; color: #64748b; font-weight: 400; font-style: italic; }
     .seat.swap { outline: 2.5px solid #ea580c; background: #ffedd5; }
 
@@ -208,29 +208,38 @@
     }
     .mobile-sheet-backdrop.open { display: block; }
     @media (max-width: 920px) {
-      header {
-        padding: 5px 8px;
-        gap: 4px;
-      }
-      .offline-pill, #btnNewClassInline, .class-input { display: none; }
-      .title-group h1 { font-size: 0.95rem; }
-      .class-select { max-width: 120px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
-      .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
-      body {
+      html, body {
         height: 100dvh;
         overflow: hidden;
         padding-bottom: 0;
+      }
+      body {
         display: flex;
         flex-direction: column;
       }
+      header {
+        position: relative;
+        flex: 0 0 auto;
+        padding: 5px 8px;
+        gap: 4px;
+      }
+      .offline-pill, #btnNewClassInline, .class-input, .meta { display: none; }
+      .title-group h1 { font-size: 0.95rem; }
+      .class-select { max-width: 120px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
+      .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
       .app {
-        padding: 0;
-        gap: 0;
+        position: relative;
         flex: 1 1 auto;
         min-height: 0;
-        height: auto;
+        width: 100%;
+        max-width: none;
+        padding: 0;
+        gap: 0;
+        display: flex;
+        flex-direction: column;
         overflow: hidden;
       }
+      .app[data-tab="room"] .col { display: none; }
       .app[data-tab="setup"] .col {
         position: fixed;
         left: 8px;
@@ -245,169 +254,88 @@
         padding: 10px;
         box-shadow: 0 14px 36px rgba(15, 23, 42, 0.25);
       }
-      .app[data-tab="setup"] .stage-wrap { display: block; }
       .stage-wrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        border: none;
+        border-radius: 0;
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+      }
+      .stage-toolbar {
+        flex: 0 0 auto;
+        margin-bottom: 4px;
+        gap: 4px;
+      }
+      .stage-toolbar button { min-height: 28px; padding: 2px 7px; font-size: 0.76rem; }
+      .stage-toolbar .status {
+        width: auto;
+        flex: 1 1 auto;
+        font-size: 0.74rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-height: 0;
+      }
+      .stage-scroll {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
         height: 100%;
-        border: none;
-        border-radius: 0;
-        padding: 4px;
         display: flex;
-        flex-direction: column;
-      }
-      .stage-toolbar {
-        margin-bottom: 4px;
-        gap: 4px;
-      }
-      .stage-toolbar button { min-height: 28px; padding: 2px 7px; font-size: 0.76rem; }
-      .stage-toolbar .status {
-        width: auto;
-        flex: 1 1 auto;
-        font-size: 0.74rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        min-height: 0;
-      }
-      .stage-scroll {
-        flex: 1 1 auto;
-        display: flex;
-        align-items: stretch;
+        align-items: center;
         justify-content: center;
-        padding: 14px 20px;
+        padding: 10px 14px;
         overflow: hidden;
         touch-action: none;
         background: #f1f5f9;
-        min-height: 0;
       }
       .stage-wrap:not(.rotated-stage) .room-scaler {
         width: 100% !important;
-        height: 100% !important;
+        height: auto !important;
+        aspect-ratio: 840 / 540;
+        max-height: 100%;
         transform: none !important;
       }
       .stage-wrap:not(.rotated-stage) .room {
         width: 100% !important;
         height: 100% !important;
       }
-      .mobile-nav {
-        padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
-        z-index: 60;
-      }
-      .mobile-nav button { min-height: 38px; font-size: 0.8rem; }
-    }
-    .stage-wrap.rotated-stage {
-      position: fixed;
-      inset: 0;
-      bottom: calc(46px + env(safe-area-inset-bottom));
-      z-index: 35;
-      border-radius: 0;
-      border: none;
-      padding: 4px;
-      display: flex;
-      flex-direction: column;
-      background: #f1f5f9;
-    }
-
-
-    @media (max-width: 920px) {
-      header {
-        padding: 5px 8px;
-        gap: 4px;
-        flex: 0 0 auto;
-      }
-      .offline-pill, #btnNewClassInline, .class-input { display: none; }
-      .title-group h1 { font-size: 0.95rem; }
-      .class-select { max-width: 120px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
-      .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
-      body {
-        height: 100dvh;
-        overflow: hidden;
-        padding-bottom: 0;
-        display: flex;
-        flex-direction: column;
-      }
-      .app {
-        position: relative;
-        flex: 1 1 auto;
-        width: 100%;
-        min-height: 0;
-        padding: 0;
-        gap: 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-      .app[data-tab="setup"] .col {
+      .stage-wrap.rotated-stage .stage-toolbar {
         position: fixed;
-        left: 8px;
-        right: 8px;
-        top: calc(48px + env(safe-area-inset-top));
-        bottom: calc(56px + env(safe-area-inset-bottom));
-        z-index: 50;
-        overflow-y: auto;
-        background: var(--bg);
+        top: calc(6px + env(safe-area-inset-top));
+        right: 6px;
+        z-index: 40;
+        background: rgba(255,255,255,0.92);
         border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 10px;
-        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.25);
+        border-radius: 8px;
+        padding: 3px 6px;
+        margin: 0;
       }
-      .app[data-tab="setup"] .stage-wrap { display: flex; }
-      .stage-wrap {
-        flex: 1 1 auto;
-        min-height: 0;
-        width: 100%;
-        border: none;
-        border-radius: 0;
-        padding: 4px;
-        display: flex;
-        flex-direction: column;
-      }
-      .stage-toolbar {
-        flex: 0 0 auto;
-        margin-bottom: 4px;
-        gap: 4px;
-      }
-      .stage-toolbar button { min-height: 28px; padding: 2px 7px; font-size: 0.76rem; }
-      .stage-toolbar .status {
-        width: auto;
-        flex: 1 1 auto;
-        font-size: 0.74rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        min-height: 0;
-      }
-      .stage-scroll {
-        position: relative;
-        flex: 1 1 auto;
-        min-height: 240px;
-        width: 100%;
-        display: flex;
-        align-items: stretch;
-        justify-content: stretch;
-        padding: 14px 20px;
-        overflow: hidden;
-        touch-action: none;
-        background: #f1f5f9;
-      }
-      .stage-wrap:not(.rotated-stage) .room-scaler {
-        flex: 1 1 auto;
-        width: 100% !important;
-        height: 100% !important;
-        min-height: 210px;
-        transform: none !important;
-      }
-      .stage-wrap:not(.rotated-stage) .room {
-        width: 100% !important;
-        height: 100% !important;
-        min-height: 210px;
-      }
+      .stage-wrap.rotated-stage .stage-toolbar .status { display: none; }
       .mobile-nav {
         position: relative;
         flex: 0 0 auto;
+        display: flex;
         padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
         z-index: 60;
       }
       .mobile-nav button { min-height: 38px; font-size: 0.8rem; }
+      .seat {
+        font-size: clamp(9px, 2.1vw, 12px);
+        line-height: 1.05;
+        padding: 2px;
+        white-space: normal;
+        overflow: hidden;
+        text-overflow: clip;
+        overflow-wrap: normal;
+        word-break: normal;
+      }
+      .el.board { font-size: 0.74rem; }
+      .el.desk { font-size: 0.7rem; }
     }
 </style>
 </head>
@@ -1364,6 +1292,7 @@
       const firstCls = Object.values(initialStore).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
       if (firstCls) applyClassRecord(firstCls);
       else { renderStudents(); renderRules(); renderRoom(); syncLabel(); renderClassPicker(initialStore); }
+      requestAnimationFrame(() => { applyRoomScale(); renderRoom(); });
     })();
   </script>
 </body>
