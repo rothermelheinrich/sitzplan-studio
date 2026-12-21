@@ -241,7 +241,6 @@
         </div>
         <div class="row">
           <button id="btnRotate" type="button">Drehen</button>
-          <button id="btnDelete" type="button">Löschen</button>
           <input id="labelEdit" placeholder="Beschriftung" disabled />
         </div>
         </div>
@@ -292,7 +291,7 @@
           <button id="btnZoomOut" type="button" aria-label="Verkleinern">−</button>
           <button id="btnZoomIn" type="button" aria-label="Vergrößern">+</button>
         </div>
-        <div id="status" class="status">1-Tap Tausch aktiv: 2 Plätze antippen zum Tauschen.</div>
+        <div id="status" class="status">1-Tap Tausch aktiv · Doppelklick/-tipp löscht Elemente.</div>
       </div>
       <div id="printHeader" class="print-header"></div>
       <div class="stage-scroll">
@@ -662,6 +661,34 @@
         }
       }
 
+      function attachDoubleTapDelete(el, onDelete) {
+        let lastTap = 0;
+        let lastX = 0;
+        let lastY = 0;
+        el.addEventListener("pointerup", e => {
+          if (e.pointerType !== "touch") return;
+          if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
+          const now = Date.now();
+          const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+          if (now - lastTap < 340 && dist < 36) {
+            lastTap = 0;
+            e.preventDefault();
+            e.stopPropagation();
+            onDelete();
+          } else {
+            lastTap = now;
+            lastX = e.clientX;
+            lastY = e.clientY;
+          }
+        });
+        el.addEventListener("dblclick", e => {
+          if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          onDelete();
+        });
+      }
+
       function handleSeatSwap(it, idx) {
         if (!state.swap) {
           state.swap = { id: it.id, idx };
@@ -697,12 +724,28 @@
           tag.textContent = w.label;
           tag.title = "Ziehen zum Verschieben · Doppelklick zum Entfernen";
           applyWallPosition(tag, w);
-          tag.ondblclick = e => {
-            e.stopPropagation();
+          const removeWall = () => {
             if (state.walls.length <= 1) return;
             state.walls = state.walls.filter(x => x.id !== w.id);
             renderRoom(); saveCurrentClass();
+            setStatus(`${w.label} entfernt.`, "ok");
           };
+          tag.ondblclick = e => {
+            e.stopPropagation();
+            removeWall();
+          };
+          let wallLastTap = 0, wallX = 0, wallY = 0;
+          tag.addEventListener("pointerup", e => {
+            if (e.pointerType !== "touch") return;
+            const now = Date.now();
+            if (now - wallLastTap < 340 && Math.hypot(e.clientX - wallX, e.clientY - wallY) < 36) {
+              wallLastTap = 0;
+              e.stopPropagation();
+              removeWall();
+            } else {
+              wallLastTap = now; wallX = e.clientX; wallY = e.clientY;
+            }
+          });
 
           tag.onpointerdown = e => {
             e.stopPropagation();
@@ -794,6 +837,14 @@
             el.addEventListener("pointerup", up);
             el.addEventListener("pointercancel", up);
           };
+          attachDoubleTapDelete(el, () => {
+            state.items = state.items.filter(x => x.id !== it.id);
+            if (state.selectedId === it.id) state.selectedId = null;
+            renderRoom();
+            syncLabel();
+            saveCurrentClass();
+            setStatus(`${it.label || "Element"} gelöscht.`, "ok");
+          });
           room.appendChild(el);
         }
         applyRoomScale();
@@ -932,8 +983,7 @@
         it.x = clamp(snap(it.x), it.w, 840); it.y = clamp(snap(it.y), it.h, 540);
         renderRoom(); saveCurrentClass();
       };
-      $("btnDelete").onclick = () => { state.items = state.items.filter(x => x.id !== state.selectedId); state.selectedId = null; renderRoom(); syncLabel(); saveCurrentClass(); };
-      $("btnClearRoom").onclick = () => { state.items = state.items.filter(x => x.kind === "board" || x.kind === "desk"); state.selectedId = null; renderRoom(); syncLabel(); saveCurrentClass(); };
+            $("btnClearRoom").onclick = () => { state.items = state.items.filter(x => x.kind === "board" || x.kind === "desk"); state.selectedId = null; renderRoom(); syncLabel(); saveCurrentClass(); };
       $("labelEdit").oninput = () => { const it = state.items.find(x => x.id === state.selectedId); if (it) { it.label = $("labelEdit").value; renderRoom(); saveCurrentClass(); } };
 
       $("btnImportBulk").onclick = () => { addStudents($("bulkInput").value); $("bulkInput").value = ""; };
