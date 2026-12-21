@@ -213,10 +213,19 @@
       .title-group h1 { font-size: 0.95rem; }
       .class-select { max-width: 120px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
       .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        padding-bottom: 0;
+        display: flex;
+        flex-direction: column;
+      }
       .app {
         padding: 0;
         gap: 0;
-        height: calc(100dvh - 46px - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto;
         overflow: hidden;
       }
       .app[data-tab="setup"] .col {
@@ -259,12 +268,22 @@
       .stage-scroll {
         flex: 1 1 auto;
         display: flex;
-        align-items: center;
+        align-items: stretch;
         justify-content: center;
-        padding: 18px 22px;
+        padding: 14px 20px;
         overflow: hidden;
         touch-action: none;
         background: #f1f5f9;
+        min-height: 0;
+      }
+      .stage-wrap:not(.rotated-stage) .room-scaler {
+        width: 100% !important;
+        height: 100% !important;
+        transform: none !important;
+      }
+      .stage-wrap:not(.rotated-stage) .room {
+        width: 100% !important;
+        height: 100% !important;
       }
       .mobile-nav {
         padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
@@ -657,287 +676,30 @@
         $("labelEdit").value = it ? it.label : "";
       }
 
+      function getRoomSize() {
+        const isMobPortrait = window.innerWidth <= 920 && !state.rotateStage;
+        if (isMobPortrait && room.clientWidth > 120 && room.clientHeight > 120) {
+          return { W: room.clientWidth, H: room.clientHeight };
+        }
+        return { W: 840, H: 540 };
+      }
+
       function getSeats() {
         const out = [];
-        for (const it of state.items) {
-          if (!it.seats) continue;
-          const v = it.rot === 90 || it.rot === 270;
-          if (it.kind === "quad" || it.seats.length === 4) {
-            const offsets = [[.25, .25], [.75, .25], [.25, .75], [.75, .75]];
-            it.seats.forEach((student, idx) => {
-              const [ox, oy] = offsets[idx] || [.5, .5];
-              out.push({ it, idx, cx: it.x + it.w * ox, cy: it.y + it.h * oy, student });
-            });
-            continue;
-          }
-          it.seats.forEach((student, idx) => {
-            const cx = it.x + (v ? it.w * .5 : (it.seats.length === 2 ? it.w * (idx ? .75 : .25) : it.w * .5));
-            const cy = it.y + (v ? (it.seats.length === 2 ? it.h * (idx ? .75 : .25) : it.h * .5) : it.h * .5);
-            out.push({ it, idx, cx, cy, student });
-          });
-        }
-        return out;
-      }
-
-      function solve() {
-        const seats = getSeats();
-        if (!state.students.length) { setStatus("Zuerst Namen hinzufügen.", "warn"); return; }
-        if (state.students.length > seats.length) {
-          setStatus(`Zu wenig Plätze (${seats.length} für ${state.students.length}).`, "warn");
-          return;
-        }
-        const board = state.items.find(x => x.kind === "board");
-        const boardY = board ? board.y + board.h : 50;
-        const winWall = state.walls.find(w => w.label.toUpperCase().includes("FENSTER"));
-        const doorWall = state.walls.find(w => w.label.toUpperCase().includes("TÜR") || w.label.toUpperCase().includes("TUER"));
-        const winPt = winWall ? getWallCoords(winWall.side, winWall.pos) : null;
-        const doorPt = doorWall ? getWallCoords(doorWall.side, doorWall.pos) : null;
-        const dist = (a, pt) => Math.hypot(a.cx - pt.x, a.cy - pt.y);
-
-        const neighbor = (a, b) => {
-          if (a.it.id === b.it.id) {
-            if (a.it.kind === "quad" || a.it.seats.length === 4) {
-              return (a.idx ^ b.idx) === 1 || Math.abs(a.idx - b.idx) === 2;
-            }
-            return Math.abs(a.idx - b.idx) === 1;
-          }
-          return Math.abs(a.cy - b.cy) < 45 && Math.abs(a.cx - b.cx) < 190;
-        };
-        const opposite = (a, b) => {
-          if (a.it.id === b.it.id && (a.it.kind === "quad" || a.it.seats.length === 4)) {
-            return (a.idx === 0 && b.idx === 3) || (a.idx === 3 && b.idx === 0) || (a.idx === 1 && b.idx === 2) || (a.idx === 2 && b.idx === 1);
-          }
-          return a.it.id !== b.it.id && Math.abs(a.cx - b.cx) < 55 && Math.abs(a.cy - b.cy) > 55 && Math.abs(a.cy - b.cy) < 220;
-        };
-
-        const scoreAssign = assign => {
-          let score = 0;
-          for (const r of state.rules) {
-            const iA = assign.indexOf(r.a);
-            if (iA < 0) continue;
-            const sA = seats[iA];
-            if (r.kind === "front") { if (sA.cy - boardY > 210) score++; continue; }
-            if (r.kind === "back") { if (sA.cy - boardY < 180) score++; continue; }
-            if (r.kind === "solo") { if (sA.it.seats.length > 1) score++; continue; }
-            if (r.kind === "away_door" && doorPt) { if (dist(sA, doorPt) < 150) score++; continue; }
-            if (r.kind === "away_window" && winPt) { if (dist(sA, winPt) < 150) score++; continue; }
-
-            const iB = assign.indexOf(r.b);
-            if (iB < 0) continue;
-            const sB = seats[iB];
-            if (r.kind === "not_close" && (neighbor(sA, sB) || opposite(sA, sB))) score++;
-            if (r.kind === "not_next" && neighbor(sA, sB)) score++;
-            if (r.kind === "not_opposite" && opposite(sA, sB)) score++;
-            if (r.kind === "pair_with" && !neighbor(sA, sB)) score++;
-          }
-          return score;
-        };
-
-        let best = null, bestScore = Infinity;
-        for (let restart = 0; restart < 50; restart++) {
-          const pool = [...state.students].sort(() => Math.random() - .5);
-          let cur = seats.map((_, i) => pool[i] ?? null);
-          let curScore = scoreAssign(cur);
-
-          for (let step = 0; step < 350; step++) {
-            if (curScore === 0) break;
-            const i = Math.floor(Math.random() * cur.length);
-            const j = Math.floor(Math.random() * cur.length);
-            if (i === j) continue;
-            const next = cur.slice();
-            [next[i], next[j]] = [next[j], next[i]];
-            const nextScore = scoreAssign(next);
-            const temp = 1.2 * (1 - step / 350);
-            if (nextScore <= curScore || Math.random() < Math.exp((curScore - nextScore) / Math.max(0.05, temp))) {
-              cur = next;
-              curScore = nextScore;
-            }
-          }
-
-          if (curScore < bestScore) { bestScore = curScore; best = cur; }
-          if (bestScore === 0) break;
-        }
-
-        if (bestScore > 0) {
-          setStatus(`Kein regelkonformer Sitzplan möglich (${bestScore} Regelkonflikt(e)). Plätze nicht vergeben.`, "warn");
-          return;
-        }
-
-        seats.forEach((s, i) => { s.it.seats[s.idx] = best[i]; });
-        renderRoom();
-        saveCurrentClass();
-        setStatus("Sitzplan erfüllt alle Regeln.", "ok");
-      }
-
-      function renderStudents() {
-        if ($("countStudents")) $("countStudents").textContent = String(state.students.length);
-        const box = $("chips"); box.innerHTML = "";
-        for (const name of state.students) {
-          const c = document.createElement("span"); c.className = "chip";
-          c.textContent = name;
-          const x = document.createElement("button"); x.type = "button"; x.textContent = "×";
-          x.onclick = () => {
-            state.students = state.students.filter(s => s !== name);
-            state.rules = state.rules.filter(r => r.a !== name && r.b !== name);
-            state.items.forEach(i => { if (i.seats) i.seats = i.seats.map(s => s === name ? null : s); });
-            renderStudents(); renderRules(); renderRoom(); saveCurrentClass();
-          };
-          c.appendChild(x); box.appendChild(c);
-        }
-        const prevA = $("ruleA").value, prevB = $("ruleB").value;
-        [$("ruleA"), $("ruleB")].forEach((sel, idx) => {
-          sel.innerHTML = "";
-          state.students.forEach(n => { const o = document.createElement("option"); o.value = o.textContent = n; sel.appendChild(o); });
-          if (idx === 0 && state.students.includes(prevA)) sel.value = prevA;
-          else if (idx === 1 && state.students.includes(prevB)) sel.value = prevB;
-          else if (idx === 1 && state.students.length > 1) sel.selectedIndex = 1;
-        });
-      }
-
-      function renderRules() {
-        if ($("countRules")) $("countRules").textContent = String(state.rules.length);
-        const box = $("rules"); box.innerHTML = "";
-        const labels = {
-          not_close: "nicht nah (neben/gegenüber)",
-          not_next: "nicht nah (neben/gegenüber)",
-          not_opposite: "nicht nah (neben/gegenüber)",
-          pair_with: "Lernpartner neben",
-          front: "vorne sitzen",
-          back: "hinten sitzen",
-          solo: "Einzelplatz",
-          away_door: "weg von Tür",
-          away_window: "weg vom Fenster"
-        };
-        for (const r of state.rules) {
-          const row = document.createElement("div"); row.className = "rule-item";
-          row.textContent = needsSecondStudent(r.kind) ? `${r.a} · ${labels[r.kind]} · ${r.b}` : `${r.a} · ${labels[r.kind]}`;
-          const x = document.createElement("button"); x.type = "button"; x.textContent = "×";
-          x.onclick = () => { state.rules = state.rules.filter(k => k.id !== r.id); renderRules(); saveCurrentClass(); };
-          row.appendChild(x); box.appendChild(row);
-        }
-      }
-
-      function attachDoubleTapDelete(el, onDelete) {
-        let lastTap = 0;
-        let lastX = 0;
-        let lastY = 0;
-        el.addEventListener("pointerup", e => {
-          if (e.pointerType !== "touch") return;
-          if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
-          const now = Date.now();
-          const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
-          if (now - lastTap < 340 && dist < 24) {
-            lastTap = 0;
-            e.preventDefault();
-            e.stopPropagation();
-            onDelete();
-          } else {
-            lastTap = now;
-            lastX = e.clientX;
-            lastY = e.clientY;
-          }
-        });
-        el.addEventListener("dblclick", e => {
-          if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
-          e.preventDefault();
-          e.stopPropagation();
-          onDelete();
-        });
-      }
-
-      function handleSeatSwap(it, idx) {
-        if (!state.swap) {
-          state.swap = { id: it.id, idx };
-          renderRoom();
-          const name = it.seats[idx] || `Platz ${idx + 1}`;
-          setStatus(`${name} gewählt – zweiten Platz antippen.`, "");
-          return;
-        }
-        if (state.swap.id === it.id && state.swap.idx === idx) {
-          state.swap = null;
-          renderRoom();
-          setStatus("Auswahl aufgehoben.", "");
-          return;
-        }
-        const a = state.items.find(x => x.id === state.swap.id);
-        if (a && a.seats && it.seats) {
-          [a.seats[state.swap.idx], it.seats[idx]] = [it.seats[idx], a.seats[state.swap.idx]];
-        }
-        state.swap = null;
-        renderRoom();
-        saveCurrentClass();
-        setStatus("Plätze getauscht.", "ok");
-      }
-
-      function renderRoom() {
-        room.innerHTML = "";
-        const seats = getSeats();
-        $("stats").textContent = `${seats.length} Plätze · ${state.students.length} SuS`;
-
-        for (const w of state.walls) {
-          const tag = document.createElement("div");
-          tag.className = "wall-tag";
-          tag.textContent = w.label;
-          tag.title = "Ziehen zum Verschieben · Doppelklick zum Entfernen";
-          applyWallPosition(tag, w);
-          const removeWall = () => {
-            if (state.walls.length <= 1) return;
-            state.walls = state.walls.filter(x => x.id !== w.id);
-            renderRoom(); saveCurrentClass();
-            setStatus(`${w.label} entfernt.`, "ok");
-          };
-          tag.ondblclick = e => {
-            e.stopPropagation();
-            removeWall();
-          };
-          let wallLastTap = 0, wallX = 0, wallY = 0;
-          tag.addEventListener("pointerup", e => {
-            if (e.pointerType !== "touch") return;
-            const now = Date.now();
-            if (now - wallLastTap < 340 && Math.hypot(e.clientX - wallX, e.clientY - wallY) < 36) {
-              wallLastTap = 0;
-              e.stopPropagation();
-              removeWall();
-            } else {
-              wallLastTap = now; wallX = e.clientX; wallY = e.clientY;
-            }
-          });
-
-          tag.onpointerdown = e => {
-            e.stopPropagation();
-            try { tag.setPointerCapture(e.pointerId); } catch {}
-            const move = ev => {
-              const rect = room.getBoundingClientRect();
-              const x = Math.max(0, Math.min(rect.width, ev.clientX - rect.left));
-              const y = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
-              const dists = [
-                { side: "top", d: y, pos: x / rect.width },
-                { side: "bottom", d: rect.height - y, pos: x / rect.width },
-                { side: "left", d: x, pos: y / rect.height },
-                { side: "right", d: rect.width - x, pos: y / rect.height }
-              ];
-              dists.sort((a, b) => a.d - b.d);
-              w.side = dists[0].side;
-              w.pos = clamp01(dists[0].pos);
-              applyWallPosition(tag, w);
-            };
-            const up = () => {
-              tag.removeEventListener("pointermove", move);
-              tag.removeEventListener("pointerup", up);
-              tag.removeEventListener("pointercancel", up);
-              saveCurrentClass();
-            };
-            tag.addEventListener("pointermove", move);
-            tag.addEventListener("pointerup", up);
-            tag.addEventListener("pointercancel", up);
-          };
-          room.appendChild(tag);
-        }
+        const { W, H } = getRoomSize();
+        const { W: rW, H: rH } = getRoomSize();
+        const sxRatio = rW / 840;
+        const syRatio = rH / 540;
+        const isMobPortrait = window.innerWidth <= 920 && !state.rotateStage;
 
         for (const it of state.items) {
           const el = document.createElement("div");
           el.className = `el ${it.kind}` + (it.id === state.selectedId ? " selected" : "");
-          el.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;`;
+          const drawX = it.x * sxRatio;
+          const drawY = it.y * syRatio;
+          const drawW = it.w * sxRatio;
+          const drawH = it.h * syRatio;
+          el.style.cssText = `left:${drawX}px;top:${drawY}px;width:${drawW}px;height:${drawH}px;`;
 
           if (it.kind === "board" || it.kind === "desk") {
             const lbl = document.createElement("span");
@@ -983,9 +745,12 @@
               const dyRaw = ev.clientY - sy;
               const dx = state.rotateStage ? dyRaw : dxRaw;
               const dy = state.rotateStage ? -dxRaw : dyRaw;
-              it.x = clamp(snap(ox + dx / scale), it.w, 840);
-              it.y = clamp(snap(oy + dy / scale), it.h, 540);
-              el.style.left = it.x + "px"; el.style.top = it.y + "px";
+              const effScaleX = isMobPortrait ? sxRatio : scale;
+              const effScaleY = isMobPortrait ? syRatio : scale;
+              it.x = clamp(snap(ox + dx / effScaleX), it.w, 840);
+              it.y = clamp(snap(oy + dy / effScaleY), it.h, 540);
+              el.style.left = (it.x * sxRatio) + "px";
+              el.style.top = (it.y * syRatio) + "px";
             };
             const up = () => {
               el.removeEventListener("pointermove", move);
@@ -1046,7 +811,7 @@
         $("btnFit").classList.remove("active-toggle");
         applyRoomScale();
       };
-      window.addEventListener("resize", applyRoomScale);
+      window.addEventListener("resize", () => { applyRoomScale(); renderRoom(); });
 
       $("classPicker").onchange = e => {
         const store = loadClassesStore();
