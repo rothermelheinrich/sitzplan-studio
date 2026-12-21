@@ -205,12 +205,26 @@
     }
     .mobile-sheet-backdrop.open { display: block; }
     @media (max-width: 920px) {
+      header {
+        padding: 5px 8px;
+        gap: 4px;
+      }
+      .offline-pill, #btnNewClassInline, .class-input { display: none; }
+      .title-group h1 { font-size: 0.95rem; }
+      .class-select { max-width: 120px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
+      .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
+      .app {
+        padding: 0;
+        gap: 0;
+        height: calc(100dvh - 46px - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        overflow: hidden;
+      }
       .app[data-tab="setup"] .col {
         position: fixed;
         left: 8px;
         right: 8px;
-        top: calc(54px + env(safe-area-inset-top));
-        bottom: calc(64px + env(safe-area-inset-bottom));
+        top: calc(48px + env(safe-area-inset-top));
+        bottom: calc(56px + env(safe-area-inset-bottom));
         z-index: 50;
         overflow-y: auto;
         background: var(--bg);
@@ -221,17 +235,70 @@
       }
       .app[data-tab="setup"] .stage-wrap { display: block; }
       .stage-wrap {
-        height: calc(100dvh - 126px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        height: 100%;
+        border: none;
+        border-radius: 0;
+        padding: 4px;
         display: flex;
         flex-direction: column;
+      }
+      .stage-toolbar {
+        margin-bottom: 4px;
+        gap: 4px;
+      }
+      .stage-toolbar button { min-height: 28px; padding: 2px 7px; font-size: 0.76rem; }
+      .stage-toolbar .status {
+        width: auto;
+        flex: 1 1 auto;
+        font-size: 0.74rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-height: 0;
       }
       .stage-scroll {
         flex: 1 1 auto;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 6px;
+        padding: 2px;
+        overflow: hidden;
+        touch-action: none;
+        background: #f1f5f9;
       }
+      .mobile-nav {
+        padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+        z-index: 60;
+      }
+      .mobile-nav button { min-height: 38px; font-size: 0.8rem; }
+    }
+    .stage-wrap.rotated-stage {
+      position: fixed;
+      inset: 0;
+      bottom: calc(46px + env(safe-area-inset-bottom));
+      z-index: 35;
+      border-radius: 0;
+      border: none;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      background: #f1f5f9;
+    }
+
+
+    @media (max-width: 920px) {
+      .stage-wrap.rotated-stage .stage-toolbar {
+        position: fixed;
+        top: calc(6px + env(safe-area-inset-top));
+        right: 6px;
+        z-index: 40;
+        background: rgba(255,255,255,0.92);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 3px 6px;
+        margin: 0;
+      }
+      .stage-wrap.rotated-stage .stage-toolbar .status { display: none; }
     }
 
     @page { size: landscape; margin: 10mm; }
@@ -409,7 +476,7 @@
         swapMode: true,
         fitMode: true,
         zoom: 1,
-        rotateStage: false
+        rotateStage: window.innerWidth <= 920
       };
 
       const $ = id => document.getElementById(id);
@@ -515,12 +582,18 @@
 
       function getCurrentScale() {
         const scroll = document.querySelector(".stage-scroll");
-        const rawW = Math.max(240, (scroll?.clientWidth || window.innerWidth) - 24);
-        const rawH = Math.max(200, (scroll?.clientHeight || window.innerHeight) - 24);
-        const availW = state.rotateStage ? rawH : rawW;
-        const availH = state.rotateStage ? rawW : rawH;
+        const isMob = window.innerWidth <= 920;
+        const rotated = isMob && state.rotateStage;
+        const rawW = rotated
+          ? Math.max(240, window.innerWidth - 12)
+          : Math.max(180, (scroll?.clientWidth || window.innerWidth) - 8);
+        const rawH = rotated
+          ? Math.max(240, window.innerHeight - 54)
+          : Math.max(140, (scroll?.clientHeight || window.innerHeight) - 8);
+        const availW = rotated ? rawH : rawW;
+        const availH = rotated ? rawW : rawH;
         if (!state.fitMode) return state.zoom;
-        if (window.innerWidth <= 920 || state.rotateStage) {
+        if (isMob || rotated) {
           return Math.max(0.25, Math.min(availW / 840, availH / 540));
         }
         return Math.min(1, rawW / 840);
@@ -529,13 +602,19 @@
       function applyRoomScale() {
         const scaler = $("roomScaler");
         const wrap = document.querySelector(".stage-wrap");
-        const scale = getCurrentScale();
+        const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
-        wrap.classList.toggle("rotated-stage", isMob && state.rotateStage);
-        scaler.classList.toggle("rot90", state.rotateStage);
+        const rotated = isMob && state.rotateStage;
+        wrap.classList.toggle("rotated-stage", rotated);
+        scaler.classList.toggle("rot90", rotated);
+        if (scroll) {
+          scroll.style.touchAction = isMob ? "none" : "auto";
+          scroll.style.overflow = isMob ? "hidden" : "auto";
+        }
+        const scale = getCurrentScale();
         scaler.style.width = "840px";
         scaler.style.height = "540px";
-        if (state.rotateStage) {
+        if (rotated) {
           scaler.style.transform = `rotate(90deg) scale(${scale})`;
         } else {
           scaler.style.transform = `scale(${scale})`;
