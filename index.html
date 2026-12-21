@@ -223,7 +223,7 @@
   <main id="app" class="app" data-tab="room">
     <aside class="col">
       <details class="card col-room setup-details" open>
-        <summary>1. Raum <button id="btnClearRoom" class="link-btn" type="button">Reset</button></summary>
+        <summary>1. Raum <span><button id="btnRestoreDefaultRoom" class="link-btn" type="button">Standard</button> · <button id="btnClearRoom" class="link-btn" type="button">Reset</button></span></summary>
         <div class="setup-body">
         <div class="row">
           <select id="elKind" aria-label="Elementart">
@@ -671,7 +671,7 @@
           if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
           const now = Date.now();
           const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
-          if (now - lastTap < 340 && dist < 36) {
+          if (now - lastTap < 340 && dist < 24) {
             lastTap = 0;
             e.preventDefault();
             e.stopPropagation();
@@ -984,7 +984,24 @@
         it.x = clamp(snap(it.x), it.w, 840); it.y = clamp(snap(it.y), it.h, 540);
         renderRoom(); saveCurrentClass();
       };
-            $("btnClearRoom").onclick = () => { state.items = state.items.filter(x => x.kind === "board" || x.kind === "desk"); state.selectedId = null; renderRoom(); syncLabel(); saveCurrentClass(); };
+                  $("btnRestoreDefaultRoom").onclick = () => {
+        const currentSeats = state.items.filter(x => x.seats).flatMap(x => x.seats.filter(Boolean));
+        const fresh = defaultItems();
+        let si = 0;
+        for (const it of fresh) {
+          if (!it.seats) continue;
+          for (let i = 0; i < it.seats.length; i++) {
+            if (si < currentSeats.length) it.seats[i] = currentSeats[si++];
+          }
+        }
+        state.items = fresh;
+        state.walls = defaultWalls();
+        state.selectedId = null;
+        state.swap = null;
+        renderRoom(); syncLabel(); saveCurrentClass();
+        setStatus("Standard-Klassenzimmer wiederhergestellt.", "ok");
+      };
+      $("btnClearRoom").onclick = () => { state.items = state.items.filter(x => x.kind === "board" || x.kind === "desk"); state.selectedId = null; renderRoom(); syncLabel(); saveCurrentClass(); };
       $("labelEdit").oninput = () => { const it = state.items.find(x => x.id === state.selectedId); if (it) { it.label = $("labelEdit").value; renderRoom(); saveCurrentClass(); } };
 
       $("btnImportBulk").onclick = () => { addStudents($("bulkInput").value); $("bulkInput").value = ""; };
