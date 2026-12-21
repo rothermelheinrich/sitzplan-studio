@@ -243,6 +243,7 @@
           <button id="btnRotate" type="button">Drehen</button>
           <input id="labelEdit" placeholder="Beschriftung" disabled />
         </div>
+        <p class="meta" style="margin:6px 0 0;">Tipp: Doppelklick / Doppeltipp löscht Tische, Tafel, Pult, Fenster &amp; Tür.</p>
         </div>
       </details>
 
@@ -291,7 +292,7 @@
           <button id="btnZoomOut" type="button" aria-label="Verkleinern">−</button>
           <button id="btnZoomIn" type="button" aria-label="Vergrößern">+</button>
         </div>
-        <div id="status" class="status">1-Tap Tausch aktiv · Doppelklick/-tipp löscht Elemente.</div>
+        <div id="status" class="status">1-Tap Tausch aktiv · Löschen: Doppelklick / Doppeltipp</div>
       </div>
       <div id="printHeader" class="print-header"></div>
       <div class="stage-scroll">
@@ -419,7 +420,7 @@
         state.className = cls.name || "";
         state.students = Array.isArray(cls.students) ? cls.students : [];
         state.rules = normalizeRules(cls.rules);
-        state.walls = Array.isArray(cls.walls) ? cls.walls : defaultWalls();
+        state.walls = (Array.isArray(cls.walls) && cls.walls.length) ? cls.walls : defaultWalls();
         state.items = Array.isArray(cls.items) ? cls.items : defaultItems();
         state.selectedId = null;
         state.swap = null;
