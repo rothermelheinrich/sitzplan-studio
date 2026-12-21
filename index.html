@@ -236,6 +236,10 @@
           <button id="addElement" type="button">+ Hinzufügen</button>
         </div>
         <div class="row">
+          <button id="btnAddWindow" type="button">+ Fenster</button>
+          <button id="btnAddDoor" type="button">+ Tür</button>
+        </div>
+        <div class="row">
           <button id="btnRotate" type="button">Drehen</button>
           <button id="btnDelete" type="button">Löschen</button>
           <input id="labelEdit" placeholder="Beschriftung" disabled />
@@ -246,7 +250,6 @@
       <details class="card col-students setup-details" open>
         <summary>2. Klasse <span id="countStudents" class="meta">0</span></summary>
         <div class="setup-body">
-        <h2>2. Klasse</h2>
         <div class="row">
           <button id="btnPhoto" type="button">Foto/Bild</button>
           <button id="btnFile" type="button">CSV/TXT</button>
@@ -263,7 +266,6 @@
       <details class="card col-rules setup-details" open>
         <summary>3. Regeln <span id="countRules" class="meta">0</span></summary>
         <div class="setup-body">
-        <h2>3. Regeln</h2>
         <div class="row">
           <select id="ruleA" aria-label="Schüler A"></select>
           <select id="ruleKind" aria-label="Regelart">
@@ -286,12 +288,11 @@
     <section class="stage-wrap">
       <div class="stage-toolbar">
         <div class="group">
-          <button id="btnSwapMode" type="button">1-Tap Tausch: Aus</button>
           <button id="btnFit" type="button" class="active-toggle">Einpassen</button>
           <button id="btnZoomOut" type="button" aria-label="Verkleinern">−</button>
           <button id="btnZoomIn" type="button" aria-label="Vergrößern">+</button>
         </div>
-        <div id="status" class="status">Doppeltippen oder 1-Tap Tausch wechselt Namen.</div>
+        <div id="status" class="status">1-Tap Tausch aktiv: 2 Plätze antippen zum Tauschen.</div>
       </div>
       <div id="printHeader" class="print-header"></div>
       <div class="stage-scroll">
@@ -350,7 +351,7 @@
         items: defaultItems(),
         selectedId: null,
         swap: null,
-        swapMode: false,
+        swapMode: true,
         fitMode: true,
         zoom: 1
       };
@@ -694,7 +695,14 @@
           const tag = document.createElement("div");
           tag.className = "wall-tag";
           tag.textContent = w.label;
+          tag.title = "Ziehen zum Verschieben · Doppelklick zum Entfernen";
           applyWallPosition(tag, w);
+          tag.ondblclick = e => {
+            e.stopPropagation();
+            if (state.walls.length <= 1) return;
+            state.walls = state.walls.filter(x => x.id !== w.id);
+            renderRoom(); saveCurrentClass();
+          };
 
           tag.onpointerdown = e => {
             e.stopPropagation();
@@ -747,7 +755,7 @@
               s.className = "seat" + (student ? "" : " empty") + (isSwap ? " swap" : "");
               s.textContent = student || `Platz ${idx + 1}`;
               s.onpointerdown = e => {
-                if (!state.swapMode) return;
+                if (e.pointerType === "mouse" && e.button !== 0) return;
                 e.stopPropagation();
                 e.preventDefault();
                 handleSeatSwap(it, idx);
@@ -762,7 +770,7 @@
           }
 
           el.onpointerdown = e => {
-            if (state.swapMode && (e.target.classList.contains("seat") || e.target.closest(".seat"))) return;
+            if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
             e.stopPropagation();
             state.selectedId = it.id;
             room.querySelectorAll(".el.selected").forEach(n => n.classList.remove("selected"));
@@ -800,13 +808,6 @@
       $("tabRoom").onclick = () => setMobileTab("room");
       $("tabSetup").onclick = () => setMobileTab("setup");
 
-      $("btnSwapMode").onclick = () => {
-        state.swapMode = !state.swapMode;
-        state.swap = null;
-        $("btnSwapMode").textContent = state.swapMode ? "1-Tap Tausch: An" : "1-Tap Tausch: Aus";
-        $("btnSwapMode").classList.toggle("active-toggle", state.swapMode);
-        renderRoom();
-      };
       $("btnFit").onclick = () => {
         state.fitMode = true;
         state.zoom = 1;
@@ -914,6 +915,16 @@
         r.readAsText(f); e.target.value = "";
       };
 
+            function addWallTag(label, side = "top") {
+        const id = "w_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+        const sameSide = state.walls.filter(w => w.side === side).length;
+        const pos = clamp01(0.25 + ((sameSide * 0.22) % 0.6));
+        state.walls.push({ id, label, side, pos });
+        renderRoom(); saveCurrentClass();
+        setStatus(`${label} am Rand hinzugefügt (Ziehen zum Verschieben, Doppelklick zum Löschen).`, "ok");
+      }
+      $("btnAddWindow").onclick = () => addWallTag("FENSTER", "left");
+      $("btnAddDoor").onclick = () => addWallTag("TÜR", "right");
       $("addElement").onclick = () => addItem($("elKind").value);
       $("btnRotate").onclick = () => {
         const it = state.items.find(x => x.id === state.selectedId); if (!it) return;
