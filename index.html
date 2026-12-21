@@ -185,20 +185,7 @@
     }
 
 
-    .stage-wrap.rotated-stage {
-      position: fixed;
-      inset: 0;
-      z-index: 35;
-      border-radius: 0;
-      border: none;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      background: #f8fafc;
-    }
-    .room-scaler.rot90 {
-      transform-origin: center center;
-    }
+
     .mobile-sheet-backdrop {
       display: none;
       position: fixed;
@@ -286,21 +273,20 @@
         width: 100%;
         height: 100%;
         display: flex;
-        align-items: center;
-        justify-content: center;
+        align-items: stretch;
+        justify-content: stretch;
         padding: 10px 14px;
         overflow: hidden;
         touch-action: none;
         background: #f1f5f9;
       }
-      .stage-wrap:not(.rotated-stage) .room-scaler {
+      .room-scaler {
         width: 100% !important;
-        height: auto !important;
-        aspect-ratio: 840 / 540;
-        max-height: 100%;
+        height: 100% !important;
+        flex: 1 1 auto;
         transform: none !important;
       }
-      .stage-wrap:not(.rotated-stage) .room {
+      .room {
         width: 100% !important;
         height: 100% !important;
       }
@@ -325,12 +311,12 @@
       }
       .mobile-nav button { min-height: 38px; font-size: 0.8rem; }
       .seat {
-        font-size: clamp(9px, 2.1vw, 12px);
-        line-height: 1.05;
-        padding: 2px;
-        white-space: normal;
+        font-size: clamp(10px, 2.4vw, 13px);
+        line-height: 1.15;
+        padding: 3px 4px;
+        white-space: nowrap;
         overflow: hidden;
-        text-overflow: clip;
+        text-overflow: ellipsis;
         overflow-wrap: normal;
         word-break: normal;
       }
@@ -434,7 +420,6 @@
     <section class="stage-wrap">
       <div class="stage-toolbar">
         <div class="group">
-          <button id="btnRotateStage" type="button">Plan drehen</button>
           <button id="btnFit" type="button" class="active-toggle">Einpassen</button>
           <button id="btnZoomOut" type="button" aria-label="Verkleinern">−</button>
           <button id="btnZoomIn" type="button" aria-label="Vergrößern">+</button>
@@ -502,7 +487,6 @@
         swapMode: true,
         fitMode: true,
         zoom: 1,
-        rotateStage: false
       };
 
       const $ = id => document.getElementById(id);
@@ -609,7 +593,7 @@
       function getCurrentScale() {
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
-        const rotated = isMob && state.rotateStage;
+        const rotated = false;
         const rawW = rotated
           ? Math.max(240, window.innerWidth - 16)
           : Math.max(180, (scroll?.clientWidth || window.innerWidth) - 28);
@@ -633,7 +617,7 @@
         const wrap = document.querySelector(".stage-wrap");
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
-        const rotated = isMob && state.rotateStage;
+        const rotated = false;
         wrap.classList.toggle("rotated-stage", rotated);
         scaler.classList.toggle("rot90", rotated);
         const scale = getCurrentScale();
@@ -688,7 +672,7 @@
       }
 
       function getRoomSize() {
-        const isMobPortrait = window.innerWidth <= 920 && !state.rotateStage;
+        const isMobPortrait = window.innerWidth <= 920;
         if (isMobPortrait && room.clientWidth > 120 && room.clientHeight > 120) {
           return { W: room.clientWidth, H: room.clientHeight };
         }
@@ -980,7 +964,7 @@
         const { W: rW, H: rH } = getRoomSize();
         const sxRatio = rW / 840;
         const syRatio = rH / 540;
-        const isMobPortrait = window.innerWidth <= 920 && !state.rotateStage;
+        const isMobPortrait = window.innerWidth <= 920;
 
         for (const it of state.items) {
           const el = document.createElement("div");
@@ -1033,8 +1017,8 @@
             const move = ev => {
               const dxRaw = ev.clientX - sx;
               const dyRaw = ev.clientY - sy;
-              const dx = state.rotateStage ? dyRaw : dxRaw;
-              const dy = state.rotateStage ? -dxRaw : dyRaw;
+              const dx = dxRaw;
+              const dy = dyRaw;
               const effScaleX = isMobPortrait ? sxRatio : scale;
               const effScaleY = isMobPortrait ? syRatio : scale;
               it.x = clamp(snap(ox + dx / effScaleX), it.w, 840);
@@ -1075,13 +1059,6 @@
       $("tabRoom").onclick = () => setMobileTab("room");
       $("tabSetup").onclick = () => setMobileTab("setup");
       $("sheetBackdrop").onclick = () => setMobileTab("room");
-      $("btnRotateStage").onclick = () => {
-        state.rotateStage = !state.rotateStage;
-        state.fitMode = true;
-        $("btnFit").classList.add("active-toggle");
-        $("btnRotateStage").classList.toggle("active-toggle", state.rotateStage);
-        applyRoomScale();
-      };
 
       $("btnFit").onclick = () => {
         state.fitMode = true;
