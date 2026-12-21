@@ -261,7 +261,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 2px;
+        padding: 18px 22px;
         overflow: hidden;
         touch-action: none;
         background: #f1f5f9;
@@ -476,7 +476,7 @@
         swapMode: true,
         fitMode: true,
         zoom: 1,
-        rotateStage: window.innerWidth <= 920
+        rotateStage: false
       };
 
       const $ = id => document.getElementById(id);
@@ -585,16 +585,19 @@
         const isMob = window.innerWidth <= 920;
         const rotated = isMob && state.rotateStage;
         const rawW = rotated
-          ? Math.max(240, window.innerWidth - 12)
-          : Math.max(180, (scroll?.clientWidth || window.innerWidth) - 8);
+          ? Math.max(240, window.innerWidth - 16)
+          : Math.max(180, (scroll?.clientWidth || window.innerWidth) - 28);
         const rawH = rotated
           ? Math.max(240, window.innerHeight - 54)
-          : Math.max(140, (scroll?.clientHeight || window.innerHeight) - 8);
+          : Math.max(140, (scroll?.clientHeight || window.innerHeight) - 20);
         const availW = rotated ? rawH : rawW;
         const availH = rotated ? rawW : rawH;
         if (!state.fitMode) return state.zoom;
-        if (isMob || rotated) {
+        if (rotated) {
           return Math.max(0.25, Math.min(availW / 840, availH / 540));
+        }
+        if (isMob) {
+          return Math.max(0.25, Math.min(1, rawW / 840));
         }
         return Math.min(1, rawW / 840);
       }
@@ -607,17 +610,19 @@
         const rotated = isMob && state.rotateStage;
         wrap.classList.toggle("rotated-stage", rotated);
         scaler.classList.toggle("rot90", rotated);
+        const scale = getCurrentScale();
         if (scroll) {
           scroll.style.touchAction = isMob ? "none" : "auto";
           scroll.style.overflow = isMob ? "hidden" : "auto";
         }
-        const scale = getCurrentScale();
-        scaler.style.width = "840px";
-        scaler.style.height = "540px";
         if (rotated) {
+          scaler.style.width = "840px";
+          scaler.style.height = "540px";
           scaler.style.transform = `rotate(90deg) scale(${scale})`;
         } else {
           scaler.style.transform = `scale(${scale})`;
+          scaler.style.width = `${840 * scale}px`;
+          scaler.style.height = `${540 * scale}px`;
         }
       }
 
