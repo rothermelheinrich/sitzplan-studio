@@ -270,22 +270,26 @@
       .stage-scroll {
         position: relative;
         flex: 1 1 auto;
-        min-height: 240px;
+        min-height: 180px;
         width: 100%;
-        display: block;
-        padding: 8px 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 14px 16px;
         overflow: hidden;
         touch-action: none;
+        overscroll-behavior: none;
         background: #f1f5f9;
       }
       .room-scaler {
         position: relative;
-        width: 100% !important;
-        height: 100% !important;
-        transform: none !important;
+        flex: 0 0 auto;
+        transform-origin: center center;
       }
       .room {
         position: relative;
+        width: 840px;
+        height: 540px;
         background: #ffffff;
         border: 2px solid #475569;
       }
@@ -593,23 +597,14 @@
       function getCurrentScale() {
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
-        const rotated = false;
-        const rawW = rotated
-          ? Math.max(240, window.innerWidth - 16)
-          : Math.max(180, (scroll?.clientWidth || window.innerWidth) - 28);
-        const rawH = rotated
-          ? Math.max(240, window.innerHeight - 54)
-          : Math.max(140, (scroll?.clientHeight || window.innerHeight) - 20);
-        const availW = rotated ? rawH : rawW;
-        const availH = rotated ? rawW : rawH;
-        if (!state.fitMode) return state.zoom;
-        if (rotated) {
-          return Math.max(0.25, Math.min(availW / 840, availH / 540));
-        }
+        const rect = scroll ? scroll.getBoundingClientRect() : null;
+        const availW = rect && rect.width > 80 ? Math.max(120, rect.width - 28) : Math.max(120, window.innerWidth - 28);
+        const availH = rect && rect.height > 80 ? Math.max(120, rect.height - 28) : Math.max(140, window.innerHeight * 0.5);
         if (isMob) {
-          return Math.max(0.25, Math.min(1, rawW / 840));
+          return Math.max(0.18, Math.min(availW / 840, availH / 540));
         }
-        return Math.min(1, rawW / 840);
+        if (!state.fitMode) return state.zoom;
+        return Math.min(1, availW / 840, availH / 540);
       }
 
       function applyRoomScale() {
@@ -617,31 +612,29 @@
         const wrap = document.querySelector(".stage-wrap");
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
-        const rotated = false;
-        wrap.classList.toggle("rotated-stage", rotated);
-        scaler.classList.toggle("rot90", rotated);
+        wrap.classList.toggle("rotated-stage", false);
+        scaler.classList.remove("rot90");
         const scale = getCurrentScale();
         if (scroll) {
-          scroll.style.touchAction = isMob ? "none" : "auto";
-          scroll.style.overflow = isMob ? "hidden" : "auto";
+          scroll.style.touchAction = "none";
+          scroll.style.overflow = "hidden";
+          scroll.scrollLeft = 0;
+          scroll.scrollTop = 0;
         }
-        if (rotated) {
-          scaler.style.width = "840px";
-          scaler.style.height = "540px";
-          scaler.style.transform = `rotate(90deg) scale(${scale})`;
-        } else if (!isMob) {
+        scaler.style.width = "840px";
+        scaler.style.height = "540px";
+        room.style.width = "840px";
+        room.style.height = "540px";
+        if (isMob) {
+          scaler.style.transformOrigin = "center center";
           scaler.style.transform = `scale(${scale})`;
+          scaler.style.margin = `${Math.round((540 * scale - 540) / 2)}px ${Math.round((840 * scale - 840) / 2)}px`;
+        } else {
+          scaler.style.transformOrigin = "top left";
+          scaler.style.transform = `scale(${scale})`;
+          scaler.style.margin = "0";
           scaler.style.width = `${840 * scale}px`;
           scaler.style.height = `${540 * scale}px`;
-        } else {
-          scaler.style.transform = "none";
-          const rect = scroll ? scroll.getBoundingClientRect() : null;
-          const availW = rect && rect.width > 120 ? Math.max(200, Math.floor(rect.width - 24)) : Math.max(200, window.innerWidth - 24);
-          const availH = rect && rect.height > 140 ? Math.max(200, Math.floor(rect.height - 34)) : Math.max(220, Math.floor(window.innerHeight * 0.50));
-          scaler.style.width = availW + "px";
-          scaler.style.height = availH + "px";
-          room.style.width = availW + "px";
-          room.style.height = availH + "px";
         }
       }
 
@@ -676,17 +669,7 @@
         $("labelEdit").value = it ? it.label : "";
       }
 
-      function getRoomSize() {
-        const isMobPortrait = window.innerWidth <= 920;
-        if (isMobPortrait) {
-          const scroll = document.querySelector(".stage-scroll");
-          const rect = scroll ? scroll.getBoundingClientRect() : null;
-          const W = rect && rect.width > 120 ? Math.max(200, Math.floor(rect.width - 24)) : Math.max(200, window.innerWidth - 24);
-          const H = rect && rect.height > 140 ? Math.max(200, Math.floor(rect.height - 34)) : Math.max(220, Math.floor(window.innerHeight * 0.50));
-          return { W, H };
-        }
-        return { W: 840, H: 540 };
-      }
+      function getRoomSize() { return { W: 840, H: 540 }; }
 
       function getSeats() {
         const out = [];
@@ -1088,6 +1071,7 @@
         applyRoomScale();
       };
       window.addEventListener("resize", () => { applyRoomScale(); renderRoom(); });
+      window.addEventListener("orientationchange", () => setTimeout(() => { applyRoomScale(); renderRoom(); }, 120));
 
       $("classPicker").onchange = e => {
         const store = loadClassesStore();
