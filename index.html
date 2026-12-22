@@ -159,6 +159,13 @@
     }
     .seat.empty { background: #f8fafc; border-style: dashed; border-color: #94a3b8; color: #64748b; font-weight: 600; font-style: italic; }
     .seat.swap { outline: 3px solid #ea580c; background: #ffedd5; }
+    .room.dense .seat { font-size: 1.05rem; padding: 3px 4px; border-width: 2px; border-radius: 7px; }
+    .room.dense .el.single, .room.dense .el.double, .room.dense .el.quad { border-width: 2.5px; padding: 4px; border-radius: 7px; }
+    .room.dense .el.board { font-size: 1.5rem; }
+    .room.dense .el.desk { font-size: 1.15rem; }
+    .room.ultra-dense .seat { font-size: 0.85rem; padding: 2px 3px; border-width: 1.5px; border-radius: 6px; line-height: 1.05; }
+    .room.ultra-dense .el.single, .room.ultra-dense .el.double, .room.ultra-dense .el.quad { border-width: 2px; padding: 3px; border-radius: 6px; }
+    .room.ultra-dense .seats { gap: 3px; }
 
     .mobile-nav {
       display: none;
@@ -338,7 +345,7 @@
           <button id="btnZoomOut" type="button" aria-label="Verkleinern">−</button>
           <button id="btnZoomIn" type="button" aria-label="Vergrößern">+</button>
         </div>
-        <div id="status" class="status">1-Tap Tausch aktiv · Löschen: Doppelklick / Doppeltipp</div>
+        <div id="status" class="status">Doppeltap = Löschen · 1-Tap = Tausch</div>
       </div>
       <div id="printHeader" class="print-header"></div>
       <div class="stage-scroll">
@@ -545,12 +552,44 @@
         const spec = {
           board: { label: "TAFEL", x: 115, y: 20, w: 605, h: 105, rot: 0 },
           desk: { label: "PULT", x: 60, y: 150, w: 225, h: 115, rot: 0 },
-          single: { label: "Tisch", x: 90, y: 310, w: 220, h: 185, rot: 0, seats: [null] },
-          double: { label: "Tisch", x: 60, y: 310, w: 360, h: 205, rot: 0, seats: [null, null] },
-          quad: { label: "Vierertisch", x: 60, y: 300, w: 410, h: 290, rot: 0, seats: [null, null, null, null] }
+          single: { label: "Tisch", x: 90, y: 310, w: 180, h: 145, rot: 0, seats: [null] },
+          double: { label: "Tisch", x: 60, y: 310, w: 300, h: 165, rot: 0, seats: [null, null] },
+          quad: { label: "Vierertisch", x: 60, y: 300, w: 340, h: 230, rot: 0, seats: [null, null, null, null] }
         }[kind];
         const id = "i_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        state.items.push({ id, kind, ...spec, seats: spec.seats ? [...spec.seats] : undefined });
+        const newItem = { id, kind, ...spec, seats: spec.seats ? [...spec.seats] : undefined };
+        state.items.push(newItem);
+        // Automatisch kompakt anordnen/verkleinern, sobald mehr als 12 Plätze im Raum sind
+        const totalSeats = getSeats().length;
+        if (totalSeats > 12 && newItem.seats) {
+          const tableItems = state.items.filter(x => x.seats);
+          const factor = totalSeats > 22 ? 0.62 : 0.78;
+          const baseW = { single: 220, double: 360, quad: 410 };
+          const baseH = { single: 185, double: 205, quad: 290 };
+          const gapX = 16, gapY = 16;
+          let cx = 30, cy = 240, rowH = 0;
+          const board = state.items.find(x => x.kind === "board");
+          if (board) { board.h = Math.max(65, Math.round(105 * factor)); board.y = 16; }
+          const desk = state.items.find(x => x.kind === "desk");
+          if (desk) { desk.w = Math.max(140, Math.round(225 * factor)); desk.h = Math.max(70, Math.round(115 * factor)); desk.y = (board ? board.y + board.h + 14 : 95); desk.x = 30; }
+          cy = desk ? (desk.y + desk.h + 18) : (board ? board.y + board.h + 24 : 160);
+          for (const t of tableItems) {
+            const vertical = t.rot === 90 || t.rot === 270;
+            const bw = Math.round((baseW[t.kind] || 300) * factor);
+            const bh = Math.round((baseH[t.kind] || 180) * factor);
+            t.w = vertical ? bh : bw;
+            t.h = vertical ? bw : bh;
+            if (cx + t.w > ROOM_W - 24 && cx > 30) {
+              cx = 30;
+              cy += rowH + gapY;
+              rowH = 0;
+            }
+            t.x = clamp(cx, t.w, ROOM_W);
+            t.y = clamp(cy, t.h, ROOM_H);
+            cx += t.w + gapX;
+            rowH = Math.max(rowH, t.h);
+          }
+        }
         state.selectedId = id;
         renderRoom(); syncLabel(); saveCurrentClass();
       }
@@ -752,6 +791,8 @@
         room.innerHTML = "";
         const seats = getSeats();
         $("stats").textContent = `${seats.length} Plätze · ${state.students.length} SuS`;
+        room.classList.toggle("dense", seats.length > 12 && seats.length <= 22);
+        room.classList.toggle("ultra-dense", seats.length > 22);
 
         for (const w of state.walls) {
           const tag = document.createElement("div");
