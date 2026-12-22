@@ -166,6 +166,11 @@
     .room.ultra-dense .seat { font-size: 0.85rem; padding: 2px 3px; border-width: 1.5px; border-radius: 6px; line-height: 1.05; }
     .room.ultra-dense .el.single, .room.ultra-dense .el.double, .room.ultra-dense .el.quad { border-width: 2px; padding: 3px; border-radius: 6px; }
     .room.ultra-dense .seats { gap: 3px; }
+    .room.super-dense .seat { font-size: 0.74rem; padding: 1.5px 2px; border-width: 1.5px; border-radius: 5px; line-height: 1.02; }
+    .room.super-dense .el.single, .room.super-dense .el.double, .room.super-dense .el.quad { border-width: 1.5px; padding: 2px; border-radius: 5px; }
+    .room.super-dense .seats { gap: 2px; }
+    .room.super-dense .el.board { font-size: 1.25rem; }
+    .room.super-dense .el.desk { font-size: 0.95rem; }
 
     .mobile-nav {
       display: none;
@@ -563,7 +568,7 @@
         const totalSeats = getSeats().length;
         if (totalSeats > 12 && newItem.seats) {
           const tableItems = state.items.filter(x => x.seats);
-          const factor = totalSeats > 22 ? 0.62 : 0.78;
+          const factor = totalSeats >= 28 ? 0.52 : (totalSeats >= 21 ? 0.62 : 0.78);
           const baseW = { single: 220, double: 360, quad: 410 };
           const baseH = { single: 185, double: 205, quad: 290 };
           const gapX = 16, gapY = 16;
@@ -791,8 +796,9 @@
         room.innerHTML = "";
         const seats = getSeats();
         $("stats").textContent = `${seats.length} Plätze · ${state.students.length} SuS`;
-        room.classList.toggle("dense", seats.length > 12 && seats.length <= 22);
-        room.classList.toggle("ultra-dense", seats.length > 22);
+        room.classList.toggle("dense", seats.length > 12 && seats.length <= 20);
+        room.classList.toggle("ultra-dense", seats.length >= 21 && seats.length < 28);
+        room.classList.toggle("super-dense", seats.length >= 28);
 
         for (const w of state.walls) {
           const tag = document.createElement("div");
