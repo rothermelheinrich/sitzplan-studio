@@ -117,10 +117,12 @@
 
     .wall-tag {
       position: absolute;
-      max-width: 180px;
+      max-width: 240px;
       text-overflow: ellipsis;
       overflow: hidden;
-      font-size: 0.9rem;
+      font-size: 1.15rem;
+      padding: 8px 14px;
+      border-width: 2px;
       font-weight: 700;
       letter-spacing: 0.05em;
       color: #475569;
@@ -139,9 +141,9 @@
 
     .el { position: absolute; border-radius: 7px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: grab; }
     .el.selected { outline: 2.5px solid var(--accent); z-index: 10; }
-    .el.board { background: #1e3a2f; color: #ecfdf5; font-weight: 700; font-size: 1.05rem; letter-spacing: .05em; }
-    .el.desk { background: #fef3c7; border: 2.5px solid #b45309; color: #78350f; font-weight: 700; font-size: 0.98rem; }
-    .el.single, .el.double, .el.quad { background: #fff; border: 2px solid #475569; padding: 5px; }
+    .el.board { background: #1e3a2f; color: #ecfdf5; font-weight: 800; font-size: 1.4rem; letter-spacing: .06em; border: 2px solid #064e3b; }
+    .el.desk { background: #fef3c7; border: 3px solid #b45309; color: #78350f; font-weight: 800; font-size: 1.25rem; }
+    .el.single, .el.double, .el.quad { background: #fff; border: 3px solid #334155; padding: 7px; }
     .lbl { display: inline-block; white-space: nowrap; pointer-events: none; }
     .lbl.r90 { transform: rotate(-90deg); }
     .lbl.r180 { transform: rotate(180deg); }
@@ -149,7 +151,7 @@
     .seats { display: flex; gap: 4px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
     .seats.v { flex-direction: column; }
     .seats.grid4 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
-    .seat { flex: 1; min-width: 0; min-height: 0; border-radius: 7px; border: 1.5px solid #93c5fd; background: #eff6ff; color: #1e3a8a; font-weight: 700; font-size: 1rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px 6px; overflow: hidden; white-space: normal; line-height: 1.15; }
+    .seat { flex: 1; min-width: 0; min-height: 0; border-radius: 9px; border: 2px solid #60a5fa; background: #eff6ff; color: #1e3a8a; font-weight: 800; font-size: 1.35rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px 8px; overflow: hidden; white-space: normal; line-height: 1.15; }
     .seat.empty { background: #f8fafc; border-style: dashed; border-color: #94a3b8; color: #64748b; font-weight: 400; font-style: italic; }
     .seat.swap { outline: 2.5px solid #ea580c; background: #ffedd5; }
 
@@ -316,17 +318,17 @@
       }
       .mobile-nav button { min-height: 38px; font-size: 0.8rem; }
       .seat {
-        font-size: clamp(12px, 3vw, 17px);
+        font-size: clamp(16px, 4.4vw, 24px);
         line-height: 1.15;
-        padding: 3px 4px;
+        padding: 6px 7px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         overflow-wrap: normal;
         word-break: normal;
       }
-      .el.board { font-size: 1rem; }
-      .el.desk { font-size: 0.92rem; }
+      .el.board { font-size: 1.45rem; }
+      .el.desk { font-size: 1.3rem; }
     }
 </style>
 </head>
@@ -465,14 +467,14 @@
       const STORAGE_KEY = "sitzplan_studio_classes_v1";
 
       const defaultItems = () => ([
-        { id: "b1", kind: "board", label: "TAFEL", x: 210, y: 30, w: 420, h: 60, rot: 0 },
-        { id: "d1", kind: "desk", label: "LEHRERPULT", x: 60, y: 120, w: 180, h: 78, rot: 0 },
-        { id: "t1", kind: "double", label: "Tisch 1", x: 150, y: 270, w: 225, h: 114, rot: 0, seats: [null, null] },
-        { id: "t2", kind: "double", label: "Tisch 2", x: 465, y: 270, w: 225, h: 114, rot: 0, seats: [null, null] },
-        { id: "t3", kind: "double", label: "Tisch 3", x: 150, y: 525, w: 225, h: 114, rot: 0, seats: [null, null] },
-        { id: "t4", kind: "double", label: "Tisch 4", x: 465, y: 525, w: 225, h: 114, rot: 0, seats: [null, null] },
-        { id: "t5", kind: "double", label: "Tisch 5", x: 150, y: 780, w: 225, h: 114, rot: 0, seats: [null, null] },
-        { id: "t6", kind: "double", label: "Tisch 6", x: 465, y: 780, w: 225, h: 114, rot: 0, seats: [null, null] }
+        { id: "b1", kind: "board", label: "TAFEL", x: 150, y: 24, w: 540, h: 84, rot: 0 },
+        { id: "d1", kind: "desk", label: "LEHRERPULT", x: 30, y: 138, w: 240, h: 102, rot: 0 },
+        { id: "t1", kind: "double", label: "Tisch 1", x: 90, y: 288, w: 300, h: 156, rot: 0, seats: [null, null] },
+        { id: "t2", kind: "double", label: "Tisch 2", x: 450, y: 288, w: 300, h: 156, rot: 0, seats: [null, null] },
+        { id: "t3", kind: "double", label: "Tisch 3", x: 90, y: 540, w: 300, h: 156, rot: 0, seats: [null, null] },
+        { id: "t4", kind: "double", label: "Tisch 4", x: 450, y: 540, w: 300, h: 156, rot: 0, seats: [null, null] },
+        { id: "t5", kind: "double", label: "Tisch 5", x: 90, y: 792, w: 300, h: 156, rot: 0, seats: [null, null] },
+        { id: "t6", kind: "double", label: "Tisch 6", x: 450, y: 792, w: 300, h: 156, rot: 0, seats: [null, null] }
       ]);
 
       const defaultWalls = () => ([
@@ -636,11 +638,11 @@
 
       function addItem(kind) {
         const spec = {
-          board: { label: "TAFEL", x: 210, y: 30, w: 420, h: 60, rot: 0 },
-          desk: { label: "LEHRERPULT", x: 90, y: 120, w: 180, h: 78, rot: 0 },
-          single: { label: "Tisch", x: 210, y: 270, w: 126, h: 108, rot: 0, seats: [null] },
-          double: { label: "Tisch", x: 210, y: 270, w: 225, h: 114, rot: 0, seats: [null, null] },
-          quad: { label: "Vierertisch", x: 210, y: 240, w: 240, h: 168, rot: 0, seats: [null, null, null, null] }
+          board: { label: "TAFEL", x: 150, y: 24, w: 540, h: 84, rot: 0 },
+          desk: { label: "LEHRERPULT", x: 60, y: 138, w: 240, h: 102, rot: 0 },
+          single: { label: "Tisch", x: 180, y: 288, w: 180, h: 150, rot: 0, seats: [null] },
+          double: { label: "Tisch", x: 150, y: 288, w: 300, h: 156, rot: 0, seats: [null, null] },
+          quad: { label: "Vierertisch", x: 150, y: 270, w: 330, h: 228, rot: 0, seats: [null, null, null, null] }
         }[kind];
         const id = "i_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         state.items.push({ id, kind, ...spec, seats: spec.seats ? [...spec.seats] : undefined });
