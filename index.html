@@ -106,7 +106,7 @@
     .print-header { display: none; margin-bottom: 10px; font-weight: 700; font-size: 1.05rem; }
     .stage-scroll {
       overflow: auto; -webkit-overflow-scrolling: touch;
-      border-radius: 8px; background: #f8fafc; padding: 20px; min-width: 0;
+      border-radius: 8px; background: #f8fafc; padding: 36px 56px; min-width: 0;
     }
     .room-scaler { width: 1180px; height: 760px; transform-origin: top left; }
     .room {
@@ -515,9 +515,9 @@
         } else if (w.side === "bottom") {
           el.style.bottom = "-16px"; el.style.left = pct; el.style.transform = "translate(-50%, 0)";
         } else if (w.side === "left") {
-          el.style.left = "0px"; el.style.top = pct; el.style.transform = "translate(-50%, -50%) rotate(-90deg)";
+          el.style.left = "-28px"; el.style.top = pct; el.style.transform = "translate(-50%, -50%) rotate(-90deg)";
         } else {
-          el.style.right = "0px"; el.style.top = pct; el.style.transform = "translate(50%, -50%) rotate(90deg)";
+          el.style.right = "-28px"; el.style.top = pct; el.style.transform = "translate(50%, -50%) rotate(90deg)";
         }
       }
 
@@ -532,7 +532,7 @@
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
         const rect = scroll ? scroll.getBoundingClientRect() : null;
-        const pad = isMob ? 16 : 36;
+        const pad = isMob ? 16 : 128;
         const availW = rect && rect.width > 60 ? Math.max(120, rect.width - pad) : Math.max(120, window.innerWidth - pad);
         const availH = rect && rect.height > 60 ? Math.max(120, rect.height - pad) : Math.max(140, window.innerHeight * 0.55);
         return { availW, availH, isMob };
@@ -555,10 +555,20 @@
           ROOM_W = nextW; ROOM_H = nextH;
           const sx = ROOM_W / prevW, sy = ROOM_H / prevH;
           for (const it of state.items) {
-            it.x = clamp(snap(it.x * sx), Math.min(it.w, ROOM_W), ROOM_W);
-            it.y = clamp(snap(it.y * sy), Math.min(it.h, ROOM_H), ROOM_H);
-            if (it.w > ROOM_W) it.w = ROOM_W;
-            if (it.h > ROOM_H) it.h = ROOM_H;
+            if (it.kind === "board") {
+              it.w = Math.min(Math.round(it.w * sx), ROOM_W - 140);
+              it.x = Math.round((ROOM_W - it.w) / 2);
+              it.y = 24;
+            } else if (it.kind === "desk") {
+              it.x = 56;
+              it.y = 148;
+            } else {
+              it.x = clamp(snap(it.x * sx), Math.min(it.w, ROOM_W - 60), ROOM_W - 30);
+              it.y = clamp(snap(it.y * sy), Math.min(it.h, ROOM_H - 40), ROOM_H - 20);
+            }
+            if (it.x < 36) it.x = 36;
+            if (it.x + it.w > ROOM_W - 36) it.x = Math.max(36, ROOM_W - 36 - it.w);
+            if (it.y + it.h > ROOM_H - 24) it.y = Math.max(24, ROOM_H - 24 - it.h);
           }
         }
       }
