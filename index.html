@@ -49,7 +49,7 @@
     .class-input { border: 1px solid var(--border); background: #f8fafc; border-radius: 6px; padding: 5px 9px; font-weight: 600; width: 155px; }
     .class-select { border: 1px solid var(--border); background: #f8fafc; border-radius: 6px; padding: 5px 8px; font-size: 0.85rem; max-width: 190px; }
     .meta { font-size: 0.82rem; color: var(--muted); }
-    .bar-actions { display: flex; gap: 6px; align-items: center; position: relative; flex-wrap: wrap; }
+    .bar-actions { display: flex; gap: 6px; align-items: center; position: relative; flex-wrap: nowrap; flex-shrink: 0; }
     button, select, input, textarea { font: inherit; border-radius: 7px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 6px 10px; }
     @media (max-width: 920px) {
       button, select, input, textarea { font-size: 16px; }
@@ -937,7 +937,50 @@
           const startDragElement = e => {
             if (e.pointerType === "mouse" && e.button !== 0) return;
             e.stopPropagation(); e.preventDefault();
-attachDoubleTapDelete(el, () => {
+            state.selectedId = it.id;
+            room.querySelectorAll(".el.selected").forEach(n => n.classList.remove("selected"));
+            el.classList.add("selected");
+            syncLabel();
+            const scale = Math.max(0.1, getCurrentScale());
+            const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
+            let rafId = 0, lastX = ox, lastY = oy;
+            const move = ev => {
+              lastX = clamp(snap(ox + (ev.clientX - sx) / scale), it.w, ROOM_W);
+              lastY = clamp(snap(oy + (ev.clientY - sy) / scale), it.h, ROOM_H);
+              if (!rafId) {
+                rafId = requestAnimationFrame(() => {
+                  rafId = 0; it.x = lastX; it.y = lastY;
+                  el.style.left = it.x + "px"; el.style.top = it.y + "px";
+                });
+              }
+            };
+            const up = () => {
+              if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+              it.x = lastX; it.y = lastY;
+              el.style.left = it.x + "px"; el.style.top = it.y + "px";
+              window.removeEventListener("pointermove", move);
+              window.removeEventListener("pointerup", up);
+              window.removeEventListener("pointercancel", up);
+              saveCurrentClass();
+            };
+            window.addEventListener("pointermove", move, { passive: false });
+            window.addEventListener("pointerup", up);
+            window.addEventListener("pointercancel", up);
+          };
+          el.onpointerdown = e => {
+            if (!state.moveMode && (e.target.classList.contains("seat") || e.target.closest(".seat"))) return;
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            startDragElement(e);
+          };
+          if (it.seats && (state.moveMode || it.id === state.selectedId)) {
+            const hnd = document.createElement("div");
+            hnd.className = "drag-handle";
+            hnd.textContent = "✥";
+            hnd.title = "Tisch verschieben";
+            hnd.onpointerdown = startDragElement;
+            el.appendChild(hnd);
+          }
+          attachDoubleTapDelete(el, () => {
             state.items = state.items.filter(x => x.id !== it.id);
             if (state.selectedId === it.id) state.selectedId = null;
             renderRoom(); syncLabel(); saveCurrentClass();
