@@ -275,7 +275,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 10px 14px 16px;
+        padding: 6px;
         overflow: hidden;
         touch-action: none;
         overscroll-behavior: none;
@@ -284,7 +284,8 @@
       .room-scaler {
         position: relative;
         flex: 0 0 auto;
-        transform-origin: center center;
+        transform-origin: top left;
+        pointer-events: auto;
       }
       .room {
         position: relative;
@@ -598,8 +599,9 @@
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
         const rect = scroll ? scroll.getBoundingClientRect() : null;
-        const availW = rect && rect.width > 80 ? Math.max(120, rect.width - 28) : Math.max(120, window.innerWidth - 28);
-        const availH = rect && rect.height > 80 ? Math.max(120, rect.height - 28) : Math.max(140, window.innerHeight * 0.5);
+        const pad = isMob ? 12 : 28;
+        const availW = rect && rect.width > 60 ? Math.max(120, rect.width - pad) : Math.max(120, window.innerWidth - pad);
+        const availH = rect && rect.height > 60 ? Math.max(120, rect.height - pad) : Math.max(140, window.innerHeight * 0.55);
         if (isMob) {
           return Math.max(0.18, Math.min(availW / 840, availH / 540));
         }
@@ -621,21 +623,13 @@
           scroll.scrollLeft = 0;
           scroll.scrollTop = 0;
         }
-        scaler.style.width = "840px";
-        scaler.style.height = "540px";
         room.style.width = "840px";
         room.style.height = "540px";
-        if (isMob) {
-          scaler.style.transformOrigin = "center center";
-          scaler.style.transform = `scale(${scale})`;
-          scaler.style.margin = `${Math.round((540 * scale - 540) / 2)}px ${Math.round((840 * scale - 840) / 2)}px`;
-        } else {
-          scaler.style.transformOrigin = "top left";
-          scaler.style.transform = `scale(${scale})`;
-          scaler.style.margin = "0";
-          scaler.style.width = `${840 * scale}px`;
-          scaler.style.height = `${540 * scale}px`;
-        }
+        scaler.style.transformOrigin = "top left";
+        scaler.style.transform = `scale(${scale})`;
+        scaler.style.margin = "0";
+        scaler.style.width = `${840 * scale}px`;
+        scaler.style.height = `${540 * scale}px`;
       }
 
       function addItem(kind) {
@@ -1252,7 +1246,15 @@
           renderRules(); saveCurrentClass();
         }
       };
-      room.onpointerdown = () => { state.selectedId = null; renderRoom(); syncLabel(); };
+      room.onpointerdown = () => { if (state.selectedId !== null) { state.selectedId = null; renderRoom(); syncLabel(); } };
+
+      const stageScrollEl = document.querySelector(".stage-scroll");
+      if (stageScrollEl) {
+        stageScrollEl.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+        stageScrollEl.addEventListener("gesturestart", e => e.preventDefault());
+        stageScrollEl.addEventListener("gesturechange", e => e.preventDefault());
+      }
+
 
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
