@@ -108,12 +108,20 @@
       overflow: auto; -webkit-overflow-scrolling: touch;
       border-radius: 8px; background: #f8fafc; padding: 20px; min-width: 0;
     }
-    .room-scaler { width: 835px; height: 1100px; transform-origin: top left; }
+    .room-scaler { width: 1180px; height: 760px; transform-origin: top left; }
     .room {
-      position: relative; width: 835px; height: 1100px; background: #fff;
+      position: relative; width: 1180px; height: 760px; background: #fff;
       background-image: linear-gradient(to right, rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.18) 1px, transparent 1px);
       background-size: 30px 30px; border: 2px solid #475569; border-radius: 6px; touch-action: none; user-select: none;
     }
+    .drag-handle {
+      position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+      border-radius: 6px; background: rgba(15, 23, 42, 0.72); color: #fff;
+      font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      cursor: grab; touch-action: none; z-index: 15; user-select: none;
+    }
+    .drag-handle:active { cursor: grabbing; background: var(--accent); }
+    .move-mode-bar { display: inline-flex; align-items: center; gap: 6px; }
 
     .wall-tag {
       position: absolute;
@@ -354,6 +362,7 @@
           <button id="btnFit" type="button" class="active-toggle">Einpassen</button>
           <button id="btnZoomOut" type="button" aria-label="Verkleinern">−</button>
           <button id="btnZoomIn" type="button" aria-label="Vergrößern">+</button>
+          <button id="btnMoveMode" type="button">Tische schieben</button>
         </div>
         <div id="status" class="status">Doppeltap = Löschen · 1-Tap = Tausch</div>
       </div>
@@ -387,8 +396,11 @@
 
   <script>
     (() => {
-      const ROOM_W = 835;
-      const ROOM_H = 1100;
+      const MOBILE_W = 835, MOBILE_H = 1100;
+      const DESKTOP_W = 1180, DESKTOP_H = 760;
+      const isDesktopView = () => window.innerWidth > 920;
+      let ROOM_W = isDesktopView() ? DESKTOP_W : MOBILE_W;
+      let ROOM_H = isDesktopView() ? DESKTOP_H : MOBILE_H;
       const GRID = 30;
       const STORAGE_KEY = "sitzplan_studio_classes_v1";
 
@@ -421,6 +433,7 @@
         swap: null,
         fitMode: true,
         zoom: 1,
+        moveMode: false,
       };
 
       const $ = id => document.getElementById(id);
@@ -534,7 +547,23 @@
         return state.fitMode ? Math.min(1, fit) : state.zoom;
       }
 
+      function syncRoomDimensions() {
+        const nextW = isDesktopView() ? DESKTOP_W : MOBILE_W;
+        const nextH = isDesktopView() ? DESKTOP_H : MOBILE_H;
+        if (nextW !== ROOM_W || nextH !== ROOM_H) {
+          const prevW = ROOM_W, prevH = ROOM_H;
+          ROOM_W = nextW; ROOM_H = nextH;
+          const sx = ROOM_W / prevW, sy = ROOM_H / prevH;
+          for (const it of state.items) {
+            it.x = clamp(snap(it.x * sx), Math.min(it.w, ROOM_W), ROOM_W);
+            it.y = clamp(snap(it.y * sy), Math.min(it.h, ROOM_H), ROOM_H);
+            if (it.w > ROOM_W) it.w = ROOM_W;
+            if (it.h > ROOM_H) it.h = ROOM_H;
+          }
+        }
+      }
       function applyRoomScale() {
+        syncRoomDimensions();
         const scaler = $("roomScaler");
         const scroll = document.querySelector(".stage-scroll");
         const { availW, availH } = getAvailBounds();
@@ -896,6 +925,7 @@
               s.textContent = student || `Platz ${idx + 1}`;
               s.onpointerdown = e => {
                 if (e.pointerType === "mouse" && e.button !== 0) return;
+                if (state.moveMode) return;
                 e.stopPropagation(); e.preventDefault(); handleSeatSwap(it, idx);
               };
               s.ondblclick = e => { e.stopPropagation(); handleSeatSwap(it, idx); };
@@ -904,42 +934,10 @@
             el.appendChild(wrap);
           }
 
-          el.onpointerdown = e => {
-            if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
+          const startDragElement = e => {
             if (e.pointerType === "mouse" && e.button !== 0) return;
             e.stopPropagation(); e.preventDefault();
-            state.selectedId = it.id;
-            room.querySelectorAll(".el.selected").forEach(n => n.classList.remove("selected"));
-            el.classList.add("selected");
-            syncLabel();
-            const scale = Math.max(0.1, getCurrentScale());
-            const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
-            let rafId = 0, lastX = ox, lastY = oy;
-            const move = ev => {
-              lastX = clamp(snap(ox + (ev.clientX - sx) / scale), it.w, ROOM_W);
-              lastY = clamp(snap(oy + (ev.clientY - sy) / scale), it.h, ROOM_H);
-              if (!rafId) {
-                rafId = requestAnimationFrame(() => {
-                  rafId = 0; it.x = lastX; it.y = lastY;
-                  el.style.left = it.x + "px"; el.style.top = it.y + "px";
-                });
-              }
-            };
-            const up = () => {
-              if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-              it.x = lastX; it.y = lastY;
-              el.style.left = it.x + "px"; el.style.top = it.y + "px";
-              window.removeEventListener("pointermove", move);
-              window.removeEventListener("pointerup", up);
-              window.removeEventListener("pointercancel", up);
-              saveCurrentClass();
-            };
-            window.addEventListener("pointermove", move, { passive: false });
-            window.addEventListener("pointerup", up);
-            window.addEventListener("pointercancel", up);
-          };
-
-          attachDoubleTapDelete(el, () => {
+attachDoubleTapDelete(el, () => {
             state.items = state.items.filter(x => x.id !== it.id);
             if (state.selectedId === it.id) state.selectedId = null;
             renderRoom(); syncLabel(); saveCurrentClass();
@@ -980,7 +978,13 @@
         $("btnFit").classList.remove("active-toggle");
         applyRoomScale();
       };
-      window.addEventListener("resize", () => applyRoomScale());
+      $("btnMoveMode").onclick = () => {
+        state.moveMode = !state.moveMode;
+        $("btnMoveMode").classList.toggle("active-toggle", state.moveMode);
+        setStatus(state.moveMode ? "Schiebe-Modus aktiv: Tische direkt verschieben." : "Doppeltap = Löschen · 1-Tap = Tausch", state.moveMode ? "ok" : "");
+        renderRoom();
+      };
+      window.addEventListener("resize", () => { renderRoom(); applyRoomScale(); });
       window.addEventListener("orientationchange", () => setTimeout(() => applyRoomScale(), 120));
 
       $("classPicker").onchange = e => {

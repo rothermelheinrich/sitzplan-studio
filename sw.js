@@ -1,4 +1,4 @@
-const CACHE_NAME = "sitzplan-studio-offline-v38";
+const CACHE_NAME = "sitzplan-studio-offline-v39";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
