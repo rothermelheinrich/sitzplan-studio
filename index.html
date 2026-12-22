@@ -108,27 +108,24 @@
       overflow: auto; -webkit-overflow-scrolling: touch;
       border-radius: 8px; background: #f8fafc; padding: 20px; min-width: 0;
     }
-    .room-scaler { width: 840px; height: 1100px; transform-origin: top left; }
+    .room-scaler { width: 835px; height: 1100px; transform-origin: top left; }
     .room {
-      position: relative; width: 840px; height: 1100px; background: #fff;
+      position: relative; width: 835px; height: 1100px; background: #fff;
       background-image: linear-gradient(to right, rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.18) 1px, transparent 1px);
       background-size: 30px 30px; border: 2px solid #475569; border-radius: 6px; touch-action: none; user-select: none;
     }
 
     .wall-tag {
       position: absolute;
-      max-width: 240px;
-      text-overflow: ellipsis;
-      overflow: hidden;
-      font-size: 2.3rem;
-      padding: 14px 24px;
-      border-width: 3px;
-      font-weight: 700;
+      max-width: none;
+      overflow: visible;
+      font-size: 1.35rem;
+      font-weight: 800;
       letter-spacing: 0.05em;
-      color: #475569;
+      color: #334155;
       background: rgba(255, 255, 255, 0.98);
-      border: 1.5px solid #94a3b8;
-      padding: 4px 10px;
+      border: 2px solid #64748b;
+      padding: 6px 14px;
       border-radius: 5px;
       cursor: grab;
       touch-action: none;
@@ -141,8 +138,8 @@
 
     .el { position: absolute; border-radius: 7px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: grab; }
     .el.selected { outline: 2.5px solid var(--accent); z-index: 10; }
-    .el.board { background: #1e3a2f; color: #ecfdf5; font-weight: 800; font-size: 2.8rem; letter-spacing: .08em; border: 3px solid #064e3b; }
-    .el.desk { background: #fef3c7; border: 4px solid #b45309; color: #78350f; font-weight: 800; font-size: 2.4rem; }
+    .el.board { background: #1e3a2f; color: #ecfdf5; font-weight: 800; font-size: 2.1rem; letter-spacing: .06em; border: 3px solid #064e3b; }
+    .el.desk { background: #fef3c7; border: 4px solid #b45309; color: #78350f; font-weight: 800; font-size: 1.7rem; }
     .el.single, .el.double, .el.quad { background: #fff; border: 4px solid #334155; padding: 10px; }
     .lbl { display: inline-block; white-space: nowrap; pointer-events: none; }
     .lbl.r90 { transform: rotate(-90deg); }
@@ -151,7 +148,7 @@
     .seats { display: flex; gap: 4px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
     .seats.v { flex-direction: column; }
     .seats.grid4 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
-    .seat { flex: 1; min-width: 0; min-height: 0; border-radius: 12px; border: 3px solid #60a5fa; background: #eff6ff; color: #1e3a8a; font-weight: 800; font-size: 2.5rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px 10px; overflow: hidden; white-space: normal; line-height: 1.1; }
+    .seat { flex: 1; min-width: 0; min-height: 0; border-radius: 12px; border: 3px solid #60a5fa; background: #eff6ff; color: #1e3a8a; font-weight: 800; font-size: 1.65rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px 10px; overflow: hidden; white-space: normal; line-height: 1.15; word-break: break-word; }
     .seat.empty { background: #f8fafc; border-style: dashed; border-color: #94a3b8; color: #64748b; font-weight: 400; font-style: italic; }
     .seat.swap { outline: 2.5px solid #ea580c; background: #ffedd5; }
 
@@ -213,7 +210,7 @@
         padding: 5px 8px;
         gap: 4px;
       }
-      .offline-pill, #btnNewClassInline, .class-input, .meta { display: none; }
+      .offline-pill, #btnNewClassInline, .class-input, .meta, #btnFit { display: none; }
       .title-group h1 { font-size: 0.95rem; }
       .class-select { max-width: 120px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
       .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
@@ -291,7 +288,7 @@
       }
       .room {
         position: relative;
-        width: 840px;
+        width: 835px;
         height: 1100px;
         background: #ffffff;
         border: 2px solid #475569;
@@ -318,17 +315,17 @@
       }
       .mobile-nav button { min-height: 38px; font-size: 0.8rem; }
       .seat {
-        font-size: clamp(28px, 7.8vw, 44px);
+        font-size: clamp(17px, 4.2vw, 26px);
         line-height: 1.15;
-        padding: 6px 7px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        overflow-wrap: normal;
-        word-break: normal;
+        padding: 6px 8px;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
-      .el.board { font-size: 2.8rem; }
-      .el.desk { font-size: 2.4rem; }
+      .el.board { font-size: 2.0rem; }
+      .el.desk { font-size: 1.65rem; }
     }
 </style>
 </head>
@@ -592,7 +589,7 @@
       }
 
       function getWallCoords(side, pos) {
-        const W = 840, H = 1100;
+        const W = 835, H = 1100;
         if (side === "top") return { x: W * pos, y: 0 };
         if (side === "bottom") return { x: W * pos, y: H };
         if (side === "left") return { x: 0, y: H * pos };
@@ -607,10 +604,10 @@
         const availW = rect && rect.width > 60 ? Math.max(120, rect.width - pad) : Math.max(120, window.innerWidth - pad);
         const availH = rect && rect.height > 60 ? Math.max(120, rect.height - pad) : Math.max(140, window.innerHeight * 0.55);
         if (isMob) {
-          return Math.max(0.18, Math.min(availW / 840, availH / 1100));
+          return Math.max(0.18, Math.min(availW / 835, availH / 1100));
         }
         if (!state.fitMode) return state.zoom;
-        return Math.min(1, availW / 840, availH / 1100);
+        return Math.min(1, availW / 835, availH / 1100);
       }
 
       function applyRoomScale() {
@@ -622,10 +619,11 @@
         scaler.classList.remove("rot90");
         const scale = getCurrentScale();
         if (scroll) {
-          scroll.style.touchAction = "none";
-          scroll.style.overflow = "hidden";
-          scroll.scrollLeft = 0;
-          scroll.scrollTop = 0;
+          const allowPan = !state.fitMode && scale > Math.min(availW / 835, availH / 1100) * 1.02;
+          scroll.style.touchAction = allowPan ? "pan-x pan-y" : "none";
+          scroll.style.overflow = allowPan ? "auto" : "hidden";
+          scroll.style.alignItems = allowPan ? "flex-start" : "center";
+          scroll.style.justifyContent = allowPan ? "flex-start" : "center";
         }
         room.style.width = "840px";
         room.style.height = "1100px";
@@ -667,14 +665,14 @@
         $("labelEdit").value = it ? it.label : "";
       }
 
-      function getRoomSize() { return { W: 840, H: 1100 }; }
+      function getRoomSize() { return { W: 835, H: 1100 }; }
 
       function getSeats() {
         const out = [];
         const { W, H } = getRoomSize();
         for (const it of state.items) {
           if (!it.seats) continue;
-          const x = it.x * (W / 840);
+          const x = it.x * (W / 835);
           const y = it.y * (H / 1100);
           const w = it.w * (W / 840);
           const h = it.h * (H / 1100);
@@ -952,7 +950,7 @@
         }
 
         const { W: rW, H: rH } = getRoomSize();
-        const sxRatio = rW / 840;
+        const sxRatio = rW / 835;
         const syRatio = rH / 1100;
         const isMobPortrait = window.innerWidth <= 920;
 
@@ -996,35 +994,46 @@
 
           el.onpointerdown = e => {
             if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
+            if (e.pointerType === "mouse" && e.button !== 0) return;
             e.stopPropagation();
+            e.preventDefault();
             state.selectedId = it.id;
             room.querySelectorAll(".el.selected").forEach(n => n.classList.remove("selected"));
             el.classList.add("selected");
             syncLabel();
-            try { el.setPointerCapture(e.pointerId); } catch {}
             const scale = Math.max(0.1, getCurrentScale());
             const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
+            let rafId = 0;
+            let lastX = ox, lastY = oy;
             const move = ev => {
-              const dxRaw = ev.clientX - sx;
-              const dyRaw = ev.clientY - sy;
-              const dx = dxRaw;
-              const dy = dyRaw;
-              const effScaleX = isMobPortrait ? sxRatio : scale;
-              const effScaleY = isMobPortrait ? syRatio : scale;
-              it.x = clamp(snap(ox + dx / effScaleX), it.w, 840);
-              it.y = clamp(snap(oy + dy / effScaleY), it.h, 1100);
-              el.style.left = (it.x * sxRatio) + "px";
-              el.style.top = (it.y * syRatio) + "px";
+              const dx = (ev.clientX - sx) / scale;
+              const dy = (ev.clientY - sy) / scale;
+              lastX = clamp(snap(ox + dx), it.w, 835);
+              lastY = clamp(snap(oy + dy), it.h, 1100);
+              if (!rafId) {
+                rafId = requestAnimationFrame(() => {
+                  rafId = 0;
+                  it.x = lastX;
+                  it.y = lastY;
+                  el.style.left = (it.x * sxRatio) + "px";
+                  el.style.top = (it.y * syRatio) + "px";
+                });
+              }
             };
             const up = () => {
-              el.removeEventListener("pointermove", move);
-              el.removeEventListener("pointerup", up);
-              el.removeEventListener("pointercancel", up);
+              if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+              it.x = lastX;
+              it.y = lastY;
+              el.style.left = (it.x * sxRatio) + "px";
+              el.style.top = (it.y * syRatio) + "px";
+              window.removeEventListener("pointermove", move);
+              window.removeEventListener("pointerup", up);
+              window.removeEventListener("pointercancel", up);
               saveCurrentClass();
             };
-            el.addEventListener("pointermove", move);
-            el.addEventListener("pointerup", up);
-            el.addEventListener("pointercancel", up);
+            window.addEventListener("pointermove", move, { passive: false });
+            window.addEventListener("pointerup", up);
+            window.addEventListener("pointercancel", up);
           };
           attachDoubleTapDelete(el, () => {
             state.items = state.items.filter(x => x.id !== it.id);
@@ -1058,13 +1067,15 @@
       };
       $("btnZoomIn").onclick = () => {
         state.fitMode = false;
-        state.zoom = Math.min(1.5, +(getCurrentScale() + 0.15).toFixed(2));
+        const cur = state.zoom && state.zoom !== 1 ? state.zoom : getCurrentScale();
+        state.zoom = Math.min(1.8, +(cur + 0.18).toFixed(2));
         $("btnFit").classList.remove("active-toggle");
         applyRoomScale();
       };
       $("btnZoomOut").onclick = () => {
         state.fitMode = false;
-        state.zoom = Math.max(0.35, +(getCurrentScale() - 0.15).toFixed(2));
+        const cur = state.zoom && state.zoom !== 1 ? state.zoom : getCurrentScale();
+        state.zoom = Math.max(0.2, +(cur - 0.18).toFixed(2));
         $("btnFit").classList.remove("active-toggle");
         applyRoomScale();
       };
@@ -1172,7 +1183,7 @@
       $("btnRotate").onclick = () => {
         const it = state.items.find(x => x.id === state.selectedId); if (!it) return;
         it.rot = (it.rot + 90) % 360; [it.w, it.h] = [it.h, it.w];
-        it.x = clamp(snap(it.x), it.w, 840); it.y = clamp(snap(it.y), it.h, 1100);
+        it.x = clamp(snap(it.x), it.w, 835); it.y = clamp(snap(it.y), it.h, 1100);
         renderRoom(); saveCurrentClass();
       };
                   $("btnRestoreDefaultRoom").onclick = () => {
