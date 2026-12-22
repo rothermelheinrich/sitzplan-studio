@@ -184,6 +184,8 @@
       .stage-toolbar .status { width: 100%; font-size: 0.8rem; }
     }
 
+
+
     .mobile-sheet-backdrop {
       display: none;
       position: fixed;
@@ -268,10 +270,10 @@
       .stage-scroll {
         position: relative;
         flex: 1 1 auto;
-        min-height: 260px;
+        min-height: 240px;
         width: 100%;
         display: block;
-        padding: 8px 12px 14px;
+        padding: 8px 12px 20px;
         overflow: hidden;
         touch-action: none;
         background: #f1f5f9;
@@ -321,7 +323,7 @@
       .el.board { font-size: 0.74rem; }
       .el.desk { font-size: 0.7rem; }
     }
-  </style>
+</style>
 </head>
 <body>
   <header>
@@ -635,7 +637,7 @@
           scaler.style.transform = "none";
           const rect = scroll ? scroll.getBoundingClientRect() : null;
           const availW = rect && rect.width > 120 ? Math.max(200, Math.floor(rect.width - 24)) : Math.max(200, window.innerWidth - 24);
-          const availH = rect && rect.height > 140 ? Math.max(220, Math.floor(rect.height - 24)) : Math.max(240, Math.floor(window.innerHeight * 0.52));
+          const availH = rect && rect.height > 140 ? Math.max(200, Math.floor(rect.height - 34)) : Math.max(220, Math.floor(window.innerHeight * 0.50));
           scaler.style.width = availW + "px";
           scaler.style.height = availH + "px";
           room.style.width = availW + "px";
@@ -680,7 +682,7 @@
           const scroll = document.querySelector(".stage-scroll");
           const rect = scroll ? scroll.getBoundingClientRect() : null;
           const W = rect && rect.width > 120 ? Math.max(200, Math.floor(rect.width - 24)) : Math.max(200, window.innerWidth - 24);
-          const H = rect && rect.height > 140 ? Math.max(220, Math.floor(rect.height - 24)) : Math.max(240, Math.floor(window.innerHeight * 0.52));
+          const H = rect && rect.height > 140 ? Math.max(200, Math.floor(rect.height - 34)) : Math.max(220, Math.floor(window.innerHeight * 0.50));
           return { W, H };
         }
         return { W: 840, H: 540 };
@@ -1116,7 +1118,7 @@
       window.addEventListener("keydown", e => {
         if (e.key === "Escape") $("menu").classList.remove("open");
       });
-      $("btnResetSw").onclick = async () => {
+            $("btnResetSw").onclick = async () => {
         try {
           if ("serviceWorker" in navigator) {
             const regs = await navigator.serviceWorker.getRegistrations();
@@ -1174,7 +1176,7 @@
         r.readAsText(f); e.target.value = "";
       };
 
-      function addWallTag(label, side = "top") {
+            function addWallTag(label, side = "top") {
         const id = "w_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
         const sameSide = state.walls.filter(w => w.side === side).length;
         const pos = clamp01(0.25 + ((sameSide * 0.22) % 0.6));
@@ -1191,7 +1193,7 @@
         it.x = clamp(snap(it.x), it.w, 840); it.y = clamp(snap(it.y), it.h, 540);
         renderRoom(); saveCurrentClass();
       };
-      $("btnRestoreDefaultRoom").onclick = () => {
+                  $("btnRestoreDefaultRoom").onclick = () => {
         const currentSeats = state.items.filter(x => x.seats).flatMap(x => x.seats.filter(Boolean));
         const fresh = defaultItems();
         let si = 0;
