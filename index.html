@@ -108,9 +108,9 @@
       overflow: auto; -webkit-overflow-scrolling: touch;
       border-radius: 8px; background: #f8fafc; padding: 20px; min-width: 0;
     }
-    .room-scaler { width: 840px; height: 540px; transform-origin: top left; }
+    .room-scaler { width: 840px; height: 1080px; transform-origin: top left; }
     .room {
-      position: relative; width: 840px; height: 540px; background: #fff;
+      position: relative; width: 840px; height: 1080px; background: #fff;
       background-image: linear-gradient(to right, rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.18) 1px, transparent 1px);
       background-size: 30px 30px; border: 2px solid #475569; border-radius: 6px; touch-action: none; user-select: none;
     }
@@ -290,7 +290,7 @@
       .room {
         position: relative;
         width: 840px;
-        height: 540px;
+        height: 1080px;
         background: #ffffff;
         border: 2px solid #475569;
       }
@@ -465,12 +465,14 @@
       const STORAGE_KEY = "sitzplan_studio_classes_v1";
 
       const defaultItems = () => ([
-        { id: "b1", kind: "board", label: "TAFEL", x: 240, y: 15, w: 360, h: 36, rot: 0 },
-        { id: "d1", kind: "desk", label: "LEHRERPULT", x: 60, y: 75, w: 120, h: 48, rot: 0 },
-        { id: "t1", kind: "double", label: "Tisch 1", x: 180, y: 180, w: 150, h: 66, rot: 0, seats: [null, null] },
-        { id: "t2", kind: "double", label: "Tisch 2", x: 480, y: 180, w: 150, h: 66, rot: 0, seats: [null, null] },
-        { id: "t3", kind: "double", label: "Tisch 3", x: 180, y: 315, w: 150, h: 66, rot: 0, seats: [null, null] },
-        { id: "t4", kind: "double", label: "Tisch 4", x: 480, y: 315, w: 150, h: 66, rot: 0, seats: [null, null] }
+        { id: "b1", kind: "board", label: "TAFEL", x: 240, y: 30, w: 360, h: 48, rot: 0 },
+        { id: "d1", kind: "desk", label: "LEHRERPULT", x: 60, y: 120, w: 150, h: 60, rot: 0 },
+        { id: "t1", kind: "double", label: "Tisch 1", x: 180, y: 270, w: 180, h: 90, rot: 0, seats: [null, null] },
+        { id: "t2", kind: "double", label: "Tisch 2", x: 480, y: 270, w: 180, h: 90, rot: 0, seats: [null, null] },
+        { id: "t3", kind: "double", label: "Tisch 3", x: 180, y: 510, w: 180, h: 90, rot: 0, seats: [null, null] },
+        { id: "t4", kind: "double", label: "Tisch 4", x: 480, y: 510, w: 180, h: 90, rot: 0, seats: [null, null] },
+        { id: "t5", kind: "double", label: "Tisch 5", x: 180, y: 750, w: 180, h: 90, rot: 0, seats: [null, null] },
+        { id: "t6", kind: "double", label: "Tisch 6", x: 480, y: 750, w: 180, h: 90, rot: 0, seats: [null, null] }
       ]);
 
       const defaultWalls = () => ([
@@ -588,7 +590,7 @@
       }
 
       function getWallCoords(side, pos) {
-        const W = 840, H = 540;
+        const W = 840, H = 1080;
         if (side === "top") return { x: W * pos, y: 0 };
         if (side === "bottom") return { x: W * pos, y: H };
         if (side === "left") return { x: 0, y: H * pos };
@@ -603,10 +605,10 @@
         const availW = rect && rect.width > 60 ? Math.max(120, rect.width - pad) : Math.max(120, window.innerWidth - pad);
         const availH = rect && rect.height > 60 ? Math.max(120, rect.height - pad) : Math.max(140, window.innerHeight * 0.55);
         if (isMob) {
-          return Math.max(0.18, Math.min(availW / 840, availH / 540));
+          return Math.max(0.18, Math.min(availW / 840, availH / 1080));
         }
         if (!state.fitMode) return state.zoom;
-        return Math.min(1, availW / 840, availH / 540);
+        return Math.min(1, availW / 840, availH / 1080);
       }
 
       function applyRoomScale() {
@@ -624,12 +626,12 @@
           scroll.scrollTop = 0;
         }
         room.style.width = "840px";
-        room.style.height = "540px";
+        room.style.height = "1080px";
         scaler.style.transformOrigin = "top left";
         scaler.style.transform = `scale(${scale})`;
         scaler.style.margin = "0";
         scaler.style.width = `${840 * scale}px`;
-        scaler.style.height = `${540 * scale}px`;
+        scaler.style.height = `${1080 * scale}px`;
       }
 
       function addItem(kind) {
@@ -663,7 +665,7 @@
         $("labelEdit").value = it ? it.label : "";
       }
 
-      function getRoomSize() { return { W: 840, H: 540 }; }
+      function getRoomSize() { return { W: 840, H: 1080 }; }
 
       function getSeats() {
         const out = [];
@@ -671,9 +673,9 @@
         for (const it of state.items) {
           if (!it.seats) continue;
           const x = it.x * (W / 840);
-          const y = it.y * (H / 540);
+          const y = it.y * (H / 1080);
           const w = it.w * (W / 840);
-          const h = it.h * (H / 540);
+          const h = it.h * (H / 1080);
           const v = it.rot === 90 || it.rot === 270;
           if (it.kind === "quad" || it.seats.length === 4) {
             const offsets = [[.25, .25], [.75, .25], [.25, .75], [.75, .75]];
@@ -949,7 +951,7 @@
 
         const { W: rW, H: rH } = getRoomSize();
         const sxRatio = rW / 840;
-        const syRatio = rH / 540;
+        const syRatio = rH / 1080;
         const isMobPortrait = window.innerWidth <= 920;
 
         for (const it of state.items) {
@@ -1008,7 +1010,7 @@
               const effScaleX = isMobPortrait ? sxRatio : scale;
               const effScaleY = isMobPortrait ? syRatio : scale;
               it.x = clamp(snap(ox + dx / effScaleX), it.w, 840);
-              it.y = clamp(snap(oy + dy / effScaleY), it.h, 540);
+              it.y = clamp(snap(oy + dy / effScaleY), it.h, 1080);
               el.style.left = (it.x * sxRatio) + "px";
               el.style.top = (it.y * syRatio) + "px";
             };
@@ -1168,7 +1170,7 @@
       $("btnRotate").onclick = () => {
         const it = state.items.find(x => x.id === state.selectedId); if (!it) return;
         it.rot = (it.rot + 90) % 360; [it.w, it.h] = [it.h, it.w];
-        it.x = clamp(snap(it.x), it.w, 840); it.y = clamp(snap(it.y), it.h, 540);
+        it.x = clamp(snap(it.x), it.w, 840); it.y = clamp(snap(it.y), it.h, 1080);
         renderRoom(); saveCurrentClass();
       };
                   $("btnRestoreDefaultRoom").onclick = () => {
