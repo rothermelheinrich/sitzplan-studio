@@ -119,14 +119,14 @@
       position: absolute;
       max-width: none;
       overflow: visible;
-      font-size: 1.35rem;
+      font-size: 1.25rem;
       font-weight: 800;
       letter-spacing: 0.05em;
       color: #334155;
       background: rgba(255, 255, 255, 0.98);
       border: 2px solid #64748b;
       padding: 6px 14px;
-      border-radius: 5px;
+      border-radius: 6px;
       cursor: grab;
       touch-action: none;
       white-space: nowrap;
@@ -136,21 +136,29 @@
     .wall-tag::after { content: ""; position: absolute; inset: -14px -16px; }
     .wall-tag:active { cursor: grabbing; outline: 2.5px solid var(--accent); border-color: var(--accent); }
 
-    .el { position: absolute; border-radius: 7px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: grab; }
-    .el.selected { outline: 2.5px solid var(--accent); z-index: 10; }
-    .el.board { background: #1e3a2f; color: #ecfdf5; font-weight: 800; font-size: 2.1rem; letter-spacing: .06em; border: 3px solid #064e3b; }
-    .el.desk { background: #fef3c7; border: 4px solid #b45309; color: #78350f; font-weight: 800; font-size: 1.7rem; }
-    .el.single, .el.double, .el.quad { background: #fff; border: 4px solid #334155; padding: 10px; }
+    .el { position: absolute; border-radius: 9px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: grab; }
+    .el.selected { outline: 3px solid var(--accent); z-index: 10; }
+    .el.board { background: #1e3a2f; color: #ecfdf5; font-weight: 800; font-size: 2rem; letter-spacing: .06em; border: 3px solid #064e3b; }
+    .el.desk { background: #fef3c7; border: 4px solid #b45309; color: #78350f; font-weight: 800; font-size: 1.55rem; padding: 6px; }
+    .el.single, .el.double, .el.quad { background: #fff; border: 4px solid #334155; padding: 8px; }
     .lbl { display: inline-block; white-space: nowrap; pointer-events: none; }
     .lbl.r90 { transform: rotate(-90deg); }
     .lbl.r180 { transform: rotate(180deg); }
     .lbl.r270 { transform: rotate(90deg); }
-    .seats { display: flex; gap: 4px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+    .seats { display: flex; gap: 6px; width: 100%; height: 100%; min-width: 0; min-height: 0; }
     .seats.v { flex-direction: column; }
-    .seats.grid4 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
-    .seat { flex: 1; min-width: 0; min-height: 0; border-radius: 12px; border: 3px solid #60a5fa; background: #eff6ff; color: #1e3a8a; font-weight: 800; font-size: 1.65rem; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px 10px; overflow: hidden; white-space: normal; line-height: 1.15; word-break: break-word; }
-    .seat.empty { background: #f8fafc; border-style: dashed; border-color: #94a3b8; color: #64748b; font-weight: 400; font-style: italic; }
-    .seat.swap { outline: 2.5px solid #ea580c; background: #ffedd5; }
+    .seats.grid4 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+    .seat {
+      flex: 1; min-width: 0; min-height: 0;
+      border-radius: 10px; border: 2.5px solid #60a5fa;
+      background: #eff6ff; color: #1e3a8a; font-weight: 800;
+      font-size: 1.45rem;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding: 6px 8px;
+      overflow: hidden; white-space: normal; word-break: normal; overflow-wrap: normal; line-height: 1.15;
+    }
+    .seat.empty { background: #f8fafc; border-style: dashed; border-color: #94a3b8; color: #64748b; font-weight: 600; font-style: italic; }
+    .seat.swap { outline: 3px solid #ea580c; background: #ffedd5; }
 
     .mobile-nav {
       display: none;
@@ -168,166 +176,68 @@
     }
     .setup-details summary::-webkit-details-marker { display: none; }
     .setup-body { margin-top: 10px; }
-    @media (max-width: 920px) {
-      header { padding: 8px 10px; gap: 6px; }
-      .class-input { width: 120px; }
-      .class-select { max-width: 135px; }
-      .meta { display: none; }
-      .app { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
-      .mobile-nav { display: flex; }
-      .app[data-tab="room"] .col { display: none; }
-      .app[data-tab="room"] .stage-wrap { display: block; }
-      .app[data-tab="setup"] .stage-wrap { display: none; }
-      .app[data-tab="setup"] .col { display: flex; }
-      .stage-scroll { padding: 8px; }
-      .stage-toolbar .status { width: 100%; font-size: 0.8rem; }
-    }
-
-
 
     .mobile-sheet-backdrop {
       display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 45;
+      position: fixed; inset: 0; z-index: 45;
       background: rgba(15, 23, 42, 0.45);
     }
     .mobile-sheet-backdrop.open { display: block; }
+
     @media (max-width: 920px) {
       html, body {
-        height: 100dvh;
-        max-height: 100dvh;
-        overflow: hidden;
-        padding-bottom: 0;
+        height: 100dvh; max-height: 100dvh; overflow: hidden; padding-bottom: 0;
+        display: flex; flex-direction: column;
       }
-      body {
-        display: flex;
-        flex-direction: column;
-      }
-      header {
-        position: relative;
-        flex: 0 0 auto;
-        padding: 5px 8px;
-        gap: 4px;
-      }
+      header { position: relative; flex: 0 0 auto; padding: 5px 8px; gap: 4px; }
       .offline-pill, #btnNewClassInline, .class-input, .meta, #btnFit { display: none; }
       .title-group h1 { font-size: 0.95rem; }
-      .class-select { max-width: 120px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
+      .class-select { max-width: 135px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
       .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
       .app {
-        position: relative;
-        flex: 1 1 auto;
-        min-height: 0;
-        width: 100%;
-        max-width: none;
-        padding: 0;
-        gap: 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
+        position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: none;
+        padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden;
       }
       .app[data-tab="room"] .col { display: none; }
       .app[data-tab="setup"] .col {
-        position: fixed;
-        left: 8px;
-        right: 8px;
+        position: fixed; left: 8px; right: 8px;
         top: calc(48px + env(safe-area-inset-top));
         bottom: calc(56px + env(safe-area-inset-bottom));
-        z-index: 50;
-        overflow-y: auto;
-        background: var(--bg);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 10px;
+        z-index: 50; overflow-y: auto; background: var(--bg);
+        border: 1px solid var(--border); border-radius: 12px; padding: 10px;
         box-shadow: 0 14px 36px rgba(15, 23, 42, 0.25);
       }
       .stage-wrap {
-        flex: 1 1 auto;
-        min-height: 0;
-        width: 100%;
-        border: none;
-        border-radius: 0;
-        padding: 4px 4px 10px;
-        display: flex;
-        flex-direction: column;
+        flex: 1 1 auto; min-height: 0; width: 100%;
+        border: none; border-radius: 0; padding: 4px 4px 10px;
+        display: flex; flex-direction: column;
       }
-      .stage-toolbar {
-        flex: 0 0 auto;
-        margin-bottom: 4px;
-        gap: 4px;
-      }
-      .stage-toolbar button { min-height: 28px; padding: 2px 7px; font-size: 0.76rem; }
+      .stage-toolbar { flex: 0 0 auto; margin-bottom: 4px; gap: 4px; }
+      .stage-toolbar button { min-height: 30px; padding: 2px 10px; font-size: 0.85rem; }
       .stage-toolbar .status {
-        width: auto;
-        flex: 1 1 auto;
-        font-size: 0.74rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        min-height: 0;
+        width: auto; flex: 1 1 auto; font-size: 0.74rem;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0;
       }
       .stage-scroll {
-        position: relative;
-        flex: 1 1 auto;
-        min-height: 180px;
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 6px;
-        overflow: hidden;
-        touch-action: none;
-        overscroll-behavior: none;
-        background: #f1f5f9;
+        position: relative; flex: 1 1 auto; min-height: 180px; width: 100%;
+        display: flex; align-items: center; justify-content: center;
+        padding: 8px; overflow: hidden; touch-action: none;
+        overscroll-behavior: none; background: #f1f5f9;
       }
-      .room-scaler {
-        position: relative;
-        flex: 0 0 auto;
-        transform-origin: top left;
-        pointer-events: auto;
-      }
-      .room {
-        position: relative;
-        width: 835px;
-        height: 1100px;
-        background: #ffffff;
-        border: 2px solid #475569;
-      }
+      .room-scaler { position: relative; flex: 0 0 auto; transform-origin: top left; }
+      .room { position: relative; width: 835px; height: 1100px; background: #ffffff; border: 2px solid #475569; }
       .el { z-index: 5; }
-      .stage-wrap.rotated-stage .stage-toolbar {
-        position: fixed;
-        top: calc(6px + env(safe-area-inset-top));
-        right: 6px;
-        z-index: 40;
-        background: rgba(255,255,255,0.92);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 3px 6px;
-        margin: 0;
-      }
-      .stage-wrap.rotated-stage .stage-toolbar .status { display: none; }
       .mobile-nav {
-        position: relative;
-        flex: 0 0 auto;
-        display: flex;
-        padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
-        z-index: 60;
+        position: relative; flex: 0 0 auto; display: flex;
+        padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); z-index: 60;
       }
       .mobile-nav button { min-height: 38px; font-size: 0.8rem; }
-      .seat {
-        font-size: clamp(17px, 4.2vw, 26px);
-        line-height: 1.15;
-        padding: 6px 8px;
-        white-space: normal;
-        overflow: visible;
-        text-overflow: clip;
-        overflow-wrap: anywhere;
-        word-break: break-word;
-      }
-      .el.board { font-size: 2.0rem; }
-      .el.desk { font-size: 1.65rem; }
+      .seat { font-size: 1.5rem; padding: 6px 8px; }
+      .el.board { font-size: 2.1rem; }
+      .el.desk { font-size: 1.45rem; }
+      .wall-tag { font-size: 1.25rem; padding: 6px 14px; }
     }
-</style>
+  </style>
 </head>
 <body>
   <header>
@@ -337,7 +247,7 @@
       <select id="classPicker" class="class-select" aria-label="Gespeicherte Klasse wählen"></select>
       <input id="className" class="class-input" value="" placeholder="Klassenname" aria-label="Klassenname" />
       <button id="btnNewClassInline" type="button">+ Neu</button>
-      <span id="stats" class="meta">8 Plätze · 0 SuS</span>
+      <span id="stats" class="meta">12 Plätze · 0 SuS</span>
     </div>
     <div class="bar-actions">
       <button id="btnSolve" class="primary">Berechnen</button>
@@ -361,62 +271,62 @@
       <details class="card col-room setup-details" open>
         <summary>1. Raum <span><button id="btnRestoreDefaultRoom" class="link-btn" type="button">Standard</button> · <button id="btnClearRoom" class="link-btn" type="button">Reset</button></span></summary>
         <div class="setup-body">
-        <div class="row">
-          <select id="elKind" aria-label="Elementart">
-            <option value="double">Doppeltisch</option>
-            <option value="single">Einzeltisch</option>
-            <option value="quad">Vierertisch</option>
-            <option value="board">Tafel</option>
-            <option value="desk">Lehrerpult</option>
-          </select>
-          <button id="addElement" type="button">+ Hinzufügen</button>
-        </div>
-        <div class="row">
-          <button id="btnAddWindow" type="button">+ Fenster</button>
-          <button id="btnAddDoor" type="button">+ Tür</button>
-        </div>
-        <div class="row">
-          <button id="btnRotate" type="button">Drehen</button>
-          <input id="labelEdit" placeholder="Beschriftung" disabled />
-        </div>
-        <p class="meta" style="margin:6px 0 0;">Tipp: Doppelklick / Doppeltipp löscht Tische, Tafel, Pult, Fenster &amp; Tür.</p>
+          <div class="row">
+            <select id="elKind" aria-label="Elementart">
+              <option value="double">Doppeltisch</option>
+              <option value="single">Einzeltisch</option>
+              <option value="quad">Vierertisch</option>
+              <option value="board">Tafel</option>
+              <option value="desk">Lehrerpult</option>
+            </select>
+            <button id="addElement" type="button">+ Hinzufügen</button>
+          </div>
+          <div class="row">
+            <button id="btnAddWindow" type="button">+ Fenster</button>
+            <button id="btnAddDoor" type="button">+ Tür</button>
+          </div>
+          <div class="row">
+            <button id="btnRotate" type="button">Drehen</button>
+            <input id="labelEdit" placeholder="Beschriftung" disabled />
+          </div>
+          <p class="meta" style="margin:6px 0 0;">Tipp: Doppelklick / Doppeltipp löscht Tische, Tafel, Pult, Fenster &amp; Tür.</p>
         </div>
       </details>
 
       <details class="card col-students setup-details" open>
         <summary>2. Klasse <span id="countStudents" class="meta">0</span></summary>
         <div class="setup-body">
-        <div class="row">
-          <button id="btnPhoto" type="button">Foto/Bild</button>
-          <button id="btnFile" type="button">CSV/TXT</button>
-        </div>
-        <textarea id="bulkInput" placeholder="Liste einfügen (eine Zeile pro Kind, CSV oder Tab)..."></textarea>
-        <div class="row" style="margin-top:6px;">
-          <button id="btnImportBulk" type="button">Liste übernehmen</button>
-        </div>
-        <input id="fileList" type="file" accept=".csv,.txt,text/plain,text/csv" hidden />
-        <div id="chips" class="chips"></div>
+          <div class="row">
+            <button id="btnPhoto" type="button">Foto/Bild</button>
+            <button id="btnFile" type="button">CSV/TXT</button>
+          </div>
+          <textarea id="bulkInput" placeholder="Liste einfügen (eine Zeile pro Kind, CSV oder Tab)..."></textarea>
+          <div class="row" style="margin-top:6px;">
+            <button id="btnImportBulk" type="button">Liste übernehmen</button>
+          </div>
+          <input id="fileList" type="file" accept=".csv,.txt,text/plain,text/csv" hidden />
+          <div id="chips" class="chips"></div>
         </div>
       </details>
 
       <details class="card col-rules setup-details" open>
         <summary>3. Regeln <span id="countRules" class="meta">0</span></summary>
         <div class="setup-body">
-        <div class="row">
-          <select id="ruleA" aria-label="Schüler A"></select>
-          <select id="ruleKind" aria-label="Regelart">
-            <option value="not_close">nicht nah (neben/gegenüber)</option>
-            <option value="pair_with">Lernpartner neben</option>
-            <option value="front">vorne sitzen</option>
-            <option value="back">hinten sitzen</option>
-            <option value="solo">Einzelplatz</option>
-            <option value="away_door">weg von Tür</option>
-            <option value="away_window">weg vom Fenster</option>
-          </select>
-          <select id="ruleB" aria-label="Schüler B"></select>
-          <button id="btnAddRule" type="button">+</button>
-        </div>
-        <div id="rules" class="rules"></div>
+          <div class="row">
+            <select id="ruleA" aria-label="Schüler A"></select>
+            <select id="ruleKind" aria-label="Regelart">
+              <option value="not_close">nicht nah (neben/gegenüber)</option>
+              <option value="pair_with">Lernpartner neben</option>
+              <option value="front">vorne sitzen</option>
+              <option value="back">hinten sitzen</option>
+              <option value="solo">Einzelplatz</option>
+              <option value="away_door">weg von Tür</option>
+              <option value="away_window">weg vom Fenster</option>
+            </select>
+            <select id="ruleB" aria-label="Schüler B"></select>
+            <button id="btnAddRule" type="button">+</button>
+          </div>
+          <div id="rules" class="rules"></div>
         </div>
       </details>
     </aside>
@@ -460,18 +370,20 @@
 
   <script>
     (() => {
+      const ROOM_W = 835;
+      const ROOM_H = 1100;
       const GRID = 30;
       const STORAGE_KEY = "sitzplan_studio_classes_v1";
 
       const defaultItems = () => ([
-        { id: "b1", kind: "board", label: "TAFEL", x: 90, y: 20, w: 660, h: 110, rot: 0 },
-        { id: "d1", kind: "desk", label: "LEHRERPULT", x: 30, y: 150, w: 300, h: 130, rot: 0 },
-        { id: "t1", kind: "double", label: "Tisch 1", x: 30, y: 310, w: 375, h: 210, rot: 0, seats: [null, null] },
-        { id: "t2", kind: "double", label: "Tisch 2", x: 435, y: 310, w: 375, h: 210, rot: 0, seats: [null, null] },
-        { id: "t3", kind: "double", label: "Tisch 3", x: 30, y: 570, w: 375, h: 210, rot: 0, seats: [null, null] },
-        { id: "t4", kind: "double", label: "Tisch 4", x: 435, y: 570, w: 375, h: 210, rot: 0, seats: [null, null] },
-        { id: "t5", kind: "double", label: "Tisch 5", x: 30, y: 830, w: 375, h: 210, rot: 0, seats: [null, null] },
-        { id: "t6", kind: "double", label: "Tisch 6", x: 435, y: 830, w: 375, h: 210, rot: 0, seats: [null, null] }
+        { id: "b1", kind: "board", label: "TAFEL", x: 115, y: 20, w: 605, h: 105, rot: 0 },
+        { id: "d1", kind: "desk", label: "PULT", x: 30, y: 150, w: 225, h: 115, rot: 0 },
+        { id: "t1", kind: "double", label: "Tisch 1", x: 35, y: 310, w: 360, h: 205, rot: 0, seats: [null, null] },
+        { id: "t2", kind: "double", label: "Tisch 2", x: 440, y: 310, w: 360, h: 205, rot: 0, seats: [null, null] },
+        { id: "t3", kind: "double", label: "Tisch 3", x: 35, y: 565, w: 360, h: 205, rot: 0, seats: [null, null] },
+        { id: "t4", kind: "double", label: "Tisch 4", x: 440, y: 565, w: 360, h: 205, rot: 0, seats: [null, null] },
+        { id: "t5", kind: "double", label: "Tisch 5", x: 35, y: 820, w: 360, h: 205, rot: 0, seats: [null, null] },
+        { id: "t6", kind: "double", label: "Tisch 6", x: 440, y: 820, w: 360, h: 205, rot: 0, seats: [null, null] }
       ]);
 
       const defaultWalls = () => ([
@@ -490,7 +402,6 @@
         items: defaultItems(),
         selectedId: null,
         swap: null,
-        swapMode: true,
         fitMode: true,
         zoom: 1,
       };
@@ -503,7 +414,7 @@
       const room = $("room");
       const snap = v => Math.round(v / GRID) * GRID;
       const clamp = (v, s, max) => Math.max(0, Math.min(max - s, v));
-      const clamp01 = v => Math.max(0.08, Math.min(0.92, v));
+      const clamp01 = v => Math.max(0.12, Math.min(0.88, v));
       const setStatus = (msg, cls = "") => { const el = $("status"); el.textContent = msg; el.className = "status " + cls; };
 
       const needsSecondStudent = kind => kind === "not_close" || kind === "not_next" || kind === "not_opposite" || kind === "pair_with";
@@ -522,13 +433,8 @@
         const name = $("className").value.trim() || "Unbenannte Klasse";
         state.className = name;
         store[state.classId] = {
-          id: state.classId,
-          name,
-          students: state.students,
-          rules: state.rules,
-          walls: state.walls,
-          items: state.items,
-          updatedAt: Date.now()
+          id: state.classId, name, students: state.students, rules: state.rules,
+          walls: state.walls, items: state.items, updatedAt: Date.now()
         };
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch {}
         renderClassPicker(store);
@@ -540,10 +446,8 @@
         picker.innerHTML = "";
         if (!entries.length) {
           const opt = document.createElement("option");
-          opt.value = state.classId;
-          opt.textContent = "Aktuelle Klasse";
-          picker.appendChild(opt);
-          return;
+          opt.value = state.classId; opt.textContent = "Aktuelle Klasse";
+          picker.appendChild(opt); return;
         }
         for (const cls of entries) {
           const opt = document.createElement("option");
@@ -561,8 +465,7 @@
         state.rules = normalizeRules(cls.rules);
         state.walls = (Array.isArray(cls.walls) && cls.walls.length) ? cls.walls : defaultWalls();
         state.items = (Array.isArray(cls.items) && cls.items.length) ? cls.items : defaultItems();
-        state.selectedId = null;
-        state.swap = null;
+        state.selectedId = null; state.swap = null;
         $("className").value = state.className;
         renderStudents(); renderRules(); renderRoom(); syncLabel(); renderClassPicker();
       }
@@ -578,9 +481,9 @@
         const pct = (w.pos * 100).toFixed(2) + "%";
         el.style.left = el.style.right = el.style.top = el.style.bottom = "auto";
         if (w.side === "top") {
-          el.style.top = "-14px"; el.style.left = pct; el.style.transform = "translate(-50%, 0)";
+          el.style.top = "-16px"; el.style.left = pct; el.style.transform = "translate(-50%, 0)";
         } else if (w.side === "bottom") {
-          el.style.bottom = "-14px"; el.style.left = pct; el.style.transform = "translate(-50%, 0)";
+          el.style.bottom = "-16px"; el.style.left = pct; el.style.transform = "translate(-50%, 0)";
         } else if (w.side === "left") {
           el.style.left = "0px"; el.style.top = pct; el.style.transform = "translate(-50%, -50%) rotate(-90deg)";
         } else {
@@ -589,58 +492,62 @@
       }
 
       function getWallCoords(side, pos) {
-        const W = 835, H = 1100;
-        if (side === "top") return { x: W * pos, y: 0 };
-        if (side === "bottom") return { x: W * pos, y: H };
-        if (side === "left") return { x: 0, y: H * pos };
-        return { x: W, y: H * pos };
+        if (side === "top") return { x: ROOM_W * pos, y: 0 };
+        if (side === "bottom") return { x: ROOM_W * pos, y: ROOM_H };
+        if (side === "left") return { x: 0, y: ROOM_H * pos };
+        return { x: ROOM_W, y: ROOM_H * pos };
       }
 
-      function getCurrentScale() {
+      function getAvailBounds() {
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
         const rect = scroll ? scroll.getBoundingClientRect() : null;
-        const pad = isMob ? 12 : 28;
+        const pad = isMob ? 16 : 36;
         const availW = rect && rect.width > 60 ? Math.max(120, rect.width - pad) : Math.max(120, window.innerWidth - pad);
         const availH = rect && rect.height > 60 ? Math.max(120, rect.height - pad) : Math.max(140, window.innerHeight * 0.55);
+        return { availW, availH, isMob };
+      }
+
+      function getCurrentScale() {
+        const { availW, availH, isMob } = getAvailBounds();
+        const fit = Math.min(availW / ROOM_W, availH / ROOM_H);
         if (isMob) {
-          return Math.max(0.18, Math.min(availW / 835, availH / 1100));
+          return state.fitMode ? Math.max(0.18, fit) : state.zoom;
         }
-        if (!state.fitMode) return state.zoom;
-        return Math.min(1, availW / 835, availH / 1100);
+        return state.fitMode ? Math.min(1, fit) : state.zoom;
       }
 
       function applyRoomScale() {
         const scaler = $("roomScaler");
-        const wrap = document.querySelector(".stage-wrap");
         const scroll = document.querySelector(".stage-scroll");
-        const isMob = window.innerWidth <= 920;
-        wrap.classList.toggle("rotated-stage", false);
-        scaler.classList.remove("rot90");
+        const { availW, availH } = getAvailBounds();
+        const fit = Math.min(availW / ROOM_W, availH / ROOM_H);
         const scale = getCurrentScale();
+        const scaledW = ROOM_W * scale;
+        const scaledH = ROOM_H * scale;
         if (scroll) {
-          const allowPan = !state.fitMode && scale > Math.min(availW / 835, availH / 1100) * 1.02;
+          const allowPan = !state.fitMode && scale > fit * 1.01;
           scroll.style.touchAction = allowPan ? "pan-x pan-y" : "none";
           scroll.style.overflow = allowPan ? "auto" : "hidden";
-          scroll.style.alignItems = allowPan ? "flex-start" : "center";
-          scroll.style.justifyContent = allowPan ? "flex-start" : "center";
+          scroll.style.alignItems = scaledW > availW ? "flex-start" : "center";
+          scroll.style.justifyContent = scaledH > availH && scaledW <= availW ? "center" : (scaledW > availW ? "flex-start" : "center");
         }
-        room.style.width = "840px";
-        room.style.height = "1100px";
+        room.style.width = ROOM_W + "px";
+        room.style.height = ROOM_H + "px";
         scaler.style.transformOrigin = "top left";
         scaler.style.transform = `scale(${scale})`;
         scaler.style.margin = "0";
-        scaler.style.width = `${840 * scale}px`;
-        scaler.style.height = `${1100 * scale}px`;
+        scaler.style.width = `${scaledW}px`;
+        scaler.style.height = `${scaledH}px`;
       }
 
       function addItem(kind) {
         const spec = {
-          board: { label: "TAFEL", x: 90, y: 20, w: 660, h: 110, rot: 0 },
-          desk: { label: "LEHRERPULT", x: 60, y: 150, w: 300, h: 130, rot: 0 },
-          single: { label: "Tisch", x: 90, y: 310, w: 240, h: 200, rot: 0, seats: [null] },
-          double: { label: "Tisch", x: 60, y: 310, w: 375, h: 210, rot: 0, seats: [null, null] },
-          quad: { label: "Vierertisch", x: 60, y: 300, w: 420, h: 300, rot: 0, seats: [null, null, null, null] }
+          board: { label: "TAFEL", x: 115, y: 20, w: 605, h: 105, rot: 0 },
+          desk: { label: "PULT", x: 60, y: 150, w: 225, h: 115, rot: 0 },
+          single: { label: "Tisch", x: 90, y: 310, w: 220, h: 185, rot: 0, seats: [null] },
+          double: { label: "Tisch", x: 60, y: 310, w: 360, h: 205, rot: 0, seats: [null, null] },
+          quad: { label: "Vierertisch", x: 60, y: 300, w: 410, h: 290, rot: 0, seats: [null, null, null, null] }
         }[kind];
         const id = "i_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         state.items.push({ id, kind, ...spec, seats: spec.seats ? [...spec.seats] : undefined });
@@ -665,29 +572,22 @@
         $("labelEdit").value = it ? it.label : "";
       }
 
-      function getRoomSize() { return { W: 835, H: 1100 }; }
-
       function getSeats() {
         const out = [];
-        const { W, H } = getRoomSize();
         for (const it of state.items) {
           if (!it.seats) continue;
-          const x = it.x * (W / 835);
-          const y = it.y * (H / 1100);
-          const w = it.w * (W / 840);
-          const h = it.h * (H / 1100);
           const v = it.rot === 90 || it.rot === 270;
           if (it.kind === "quad" || it.seats.length === 4) {
             const offsets = [[.25, .25], [.75, .25], [.25, .75], [.75, .75]];
             it.seats.forEach((student, idx) => {
               const [ox, oy] = offsets[idx] || [.5, .5];
-              out.push({ it, idx, cx: x + w * ox, cy: y + h * oy, student });
+              out.push({ it, idx, cx: it.x + it.w * ox, cy: it.y + it.h * oy, student });
             });
             continue;
           }
           it.seats.forEach((student, idx) => {
-            const cx = x + (v ? w * .5 : (it.seats.length === 2 ? w * (idx ? .75 : .25) : w * .5));
-            const cy = y + (v ? (it.seats.length === 2 ? h * (idx ? .75 : .25) : h * .5) : h * .5);
+            const cx = it.x + (v ? it.w * .5 : (it.seats.length === 2 ? it.w * (idx ? .75 : .25) : it.w * .5));
+            const cy = it.y + (v ? (it.seats.length === 2 ? it.h * (idx ? .75 : .25) : it.h * .5) : it.h * .5);
             out.push({ it, idx, cx, cy, student });
           });
         }
@@ -711,18 +611,16 @@
 
         const neighbor = (a, b) => {
           if (a.it.id === b.it.id) {
-            if (a.it.kind === "quad" || a.it.seats.length === 4) {
-              return (a.idx ^ b.idx) === 1 || Math.abs(a.idx - b.idx) === 2;
-            }
+            if (a.it.kind === "quad" || a.it.seats.length === 4) return (a.idx ^ b.idx) === 1 || Math.abs(a.idx - b.idx) === 2;
             return Math.abs(a.idx - b.idx) === 1;
           }
-          return Math.abs(a.cy - b.cy) < 45 && Math.abs(a.cx - b.cx) < 190;
+          return Math.abs(a.cy - b.cy) < 55 && Math.abs(a.cx - b.cx) < 230;
         };
         const opposite = (a, b) => {
           if (a.it.id === b.it.id && (a.it.kind === "quad" || a.it.seats.length === 4)) {
             return (a.idx === 0 && b.idx === 3) || (a.idx === 3 && b.idx === 0) || (a.idx === 1 && b.idx === 2) || (a.idx === 2 && b.idx === 1);
           }
-          return a.it.id !== b.it.id && Math.abs(a.cx - b.cx) < 55 && Math.abs(a.cy - b.cy) > 55 && Math.abs(a.cy - b.cy) < 220;
+          return a.it.id !== b.it.id && Math.abs(a.cx - b.cx) < 65 && Math.abs(a.cy - b.cy) > 65 && Math.abs(a.cy - b.cy) < 280;
         };
 
         const scoreAssign = assign => {
@@ -731,12 +629,11 @@
             const iA = assign.indexOf(r.a);
             if (iA < 0) continue;
             const sA = seats[iA];
-            if (r.kind === "front") { if (sA.cy - boardY > 210) score++; continue; }
-            if (r.kind === "back") { if (sA.cy - boardY < 180) score++; continue; }
+            if (r.kind === "front") { if (sA.cy - boardY > 360) score++; continue; }
+            if (r.kind === "back") { if (sA.cy - boardY < 320) score++; continue; }
             if (r.kind === "solo") { if (sA.it.seats.length > 1) score++; continue; }
-            if (r.kind === "away_door" && doorPt) { if (dist(sA, doorPt) < 150) score++; continue; }
-            if (r.kind === "away_window" && winPt) { if (dist(sA, winPt) < 150) score++; continue; }
-
+            if (r.kind === "away_door" && doorPt) { if (dist(sA, doorPt) < 180) score++; continue; }
+            if (r.kind === "away_window" && winPt) { if (dist(sA, winPt) < 180) score++; continue; }
             const iB = assign.indexOf(r.b);
             if (iB < 0) continue;
             const sB = seats[iB];
@@ -753,7 +650,6 @@
           const pool = [...state.students].sort(() => Math.random() - .5);
           let cur = seats.map((_, i) => pool[i] ?? null);
           let curScore = scoreAssign(cur);
-
           for (let step = 0; step < 350; step++) {
             if (curScore === 0) break;
             const i = Math.floor(Math.random() * cur.length);
@@ -764,11 +660,9 @@
             const nextScore = scoreAssign(next);
             const temp = 1.2 * (1 - step / 350);
             if (nextScore <= curScore || Math.random() < Math.exp((curScore - nextScore) / Math.max(0.05, temp))) {
-              cur = next;
-              curScore = nextScore;
+              cur = next; curScore = nextScore;
             }
           }
-
           if (curScore < bestScore) { bestScore = curScore; best = cur; }
           if (bestScore === 0) break;
         }
@@ -777,10 +671,8 @@
           setStatus(`Kein regelkonformer Sitzplan möglich (${bestScore} Regelkonflikt(e)). Plätze nicht vergeben.`, "warn");
           return;
         }
-
         seats.forEach((s, i) => { s.it.seats[s.idx] = best[i]; });
-        renderRoom();
-        saveCurrentClass();
+        renderRoom(); saveCurrentClass();
         setStatus("Sitzplan erfüllt alle Regeln.", "ok");
       }
 
@@ -788,8 +680,7 @@
         if ($("countStudents")) $("countStudents").textContent = String(state.students.length);
         const box = $("chips"); box.innerHTML = "";
         for (const name of state.students) {
-          const c = document.createElement("span"); c.className = "chip";
-          c.textContent = name;
+          const c = document.createElement("span"); c.className = "chip"; c.textContent = name;
           const x = document.createElement("button"); x.type = "button"; x.textContent = "×";
           x.onclick = () => {
             state.students = state.students.filter(s => s !== name);
@@ -813,15 +704,10 @@
         if ($("countRules")) $("countRules").textContent = String(state.rules.length);
         const box = $("rules"); box.innerHTML = "";
         const labels = {
-          not_close: "nicht nah (neben/gegenüber)",
-          not_next: "nicht nah (neben/gegenüber)",
-          not_opposite: "nicht nah (neben/gegenüber)",
-          pair_with: "Lernpartner neben",
-          front: "vorne sitzen",
-          back: "hinten sitzen",
-          solo: "Einzelplatz",
-          away_door: "weg von Tür",
-          away_window: "weg vom Fenster"
+          not_close: "nicht nah (neben/gegenüber)", not_next: "nicht nah (neben/gegenüber)",
+          not_opposite: "nicht nah (neben/gegenüber)", pair_with: "Lernpartner neben",
+          front: "vorne sitzen", back: "hinten sitzen", solo: "Einzelplatz",
+          away_door: "weg von Tür", away_window: "weg vom Fenster"
         };
         for (const r of state.rules) {
           const row = document.createElement("div"); row.className = "rule-item";
@@ -833,55 +719,33 @@
       }
 
       function attachDoubleTapDelete(el, onDelete) {
-        let lastTap = 0;
-        let lastX = 0;
-        let lastY = 0;
+        let lastTap = 0, lastX = 0, lastY = 0;
         el.addEventListener("pointerup", e => {
           if (e.pointerType !== "touch") return;
           if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
           const now = Date.now();
-          const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
-          if (now - lastTap < 340 && dist < 24) {
-            lastTap = 0;
-            e.preventDefault();
-            e.stopPropagation();
-            onDelete();
-          } else {
-            lastTap = now;
-            lastX = e.clientX;
-            lastY = e.clientY;
-          }
+          if (now - lastTap < 340 && Math.hypot(e.clientX - lastX, e.clientY - lastY) < 24) {
+            lastTap = 0; e.preventDefault(); e.stopPropagation(); onDelete();
+          } else { lastTap = now; lastX = e.clientX; lastY = e.clientY; }
         });
         el.addEventListener("dblclick", e => {
           if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
-          e.preventDefault();
-          e.stopPropagation();
-          onDelete();
+          e.preventDefault(); e.stopPropagation(); onDelete();
         });
       }
 
       function handleSeatSwap(it, idx) {
         if (!state.swap) {
-          state.swap = { id: it.id, idx };
-          renderRoom();
-          const name = it.seats[idx] || `Platz ${idx + 1}`;
-          setStatus(`${name} gewählt – zweiten Platz antippen.`, "");
+          state.swap = { id: it.id, idx }; renderRoom();
+          setStatus(`${it.seats[idx] || `Platz ${idx + 1}`} gewählt – zweiten Platz antippen.`, "");
           return;
         }
         if (state.swap.id === it.id && state.swap.idx === idx) {
-          state.swap = null;
-          renderRoom();
-          setStatus("Auswahl aufgehoben.", "");
-          return;
+          state.swap = null; renderRoom(); setStatus("Auswahl aufgehoben.", ""); return;
         }
         const a = state.items.find(x => x.id === state.swap.id);
-        if (a && a.seats && it.seats) {
-          [a.seats[state.swap.idx], it.seats[idx]] = [it.seats[idx], a.seats[state.swap.idx]];
-        }
-        state.swap = null;
-        renderRoom();
-        saveCurrentClass();
-        setStatus("Plätze getauscht.", "ok");
+        if (a && a.seats && it.seats) [a.seats[state.swap.idx], it.seats[idx]] = [it.seats[idx], a.seats[state.swap.idx]];
+        state.swap = null; renderRoom(); saveCurrentClass(); setStatus("Plätze getauscht.", "ok");
       }
 
       function renderRoom() {
@@ -898,29 +762,19 @@
           const removeWall = () => {
             if (state.walls.length <= 1) return;
             state.walls = state.walls.filter(x => x.id !== w.id);
-            renderRoom(); saveCurrentClass();
-            setStatus(`${w.label} entfernt.`, "ok");
+            renderRoom(); saveCurrentClass(); setStatus(`${w.label} entfernt.`, "ok");
           };
-          tag.ondblclick = e => {
-            e.stopPropagation();
-            removeWall();
-          };
+          tag.ondblclick = e => { e.stopPropagation(); removeWall(); };
           let wallLastTap = 0, wallX = 0, wallY = 0;
           tag.addEventListener("pointerup", e => {
             if (e.pointerType !== "touch") return;
             const now = Date.now();
             if (now - wallLastTap < 340 && Math.hypot(e.clientX - wallX, e.clientY - wallY) < 36) {
-              wallLastTap = 0;
-              e.stopPropagation();
-              removeWall();
-            } else {
-              wallLastTap = now; wallX = e.clientX; wallY = e.clientY;
-            }
+              wallLastTap = 0; e.stopPropagation(); removeWall();
+            } else { wallLastTap = now; wallX = e.clientX; wallY = e.clientY; }
           });
-
           tag.onpointerdown = e => {
             e.stopPropagation();
-            try { tag.setPointerCapture(e.pointerId); } catch {}
             const move = ev => {
               const rect = room.getBoundingClientRect();
               const x = Math.max(0, Math.min(rect.width, ev.clientX - rect.left));
@@ -930,38 +784,27 @@
                 { side: "bottom", d: rect.height - y, pos: x / rect.width },
                 { side: "left", d: x, pos: y / rect.height },
                 { side: "right", d: rect.width - x, pos: y / rect.height }
-              ];
-              dists.sort((a, b) => a.d - b.d);
-              w.side = dists[0].side;
-              w.pos = clamp01(dists[0].pos);
+              ].sort((a, b) => a.d - b.d);
+              w.side = dists[0].side; w.pos = clamp01(dists[0].pos);
               applyWallPosition(tag, w);
             };
             const up = () => {
-              tag.removeEventListener("pointermove", move);
-              tag.removeEventListener("pointerup", up);
-              tag.removeEventListener("pointercancel", up);
+              window.removeEventListener("pointermove", move);
+              window.removeEventListener("pointerup", up);
+              window.removeEventListener("pointercancel", up);
               saveCurrentClass();
             };
-            tag.addEventListener("pointermove", move);
-            tag.addEventListener("pointerup", up);
-            tag.addEventListener("pointercancel", up);
+            window.addEventListener("pointermove", move, { passive: false });
+            window.addEventListener("pointerup", up);
+            window.addEventListener("pointercancel", up);
           };
           room.appendChild(tag);
         }
 
-        const { W: rW, H: rH } = getRoomSize();
-        const sxRatio = rW / 835;
-        const syRatio = rH / 1100;
-        const isMobPortrait = window.innerWidth <= 920;
-
         for (const it of state.items) {
           const el = document.createElement("div");
           el.className = `el ${it.kind}` + (it.id === state.selectedId ? " selected" : "");
-          const drawX = it.x * sxRatio;
-          const drawY = it.y * syRatio;
-          const drawW = it.w * sxRatio;
-          const drawH = it.h * syRatio;
-          el.style.cssText = `left:${drawX}px;top:${drawY}px;width:${drawW}px;height:${drawH}px;`;
+          el.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;`;
 
           if (it.kind === "board" || it.kind === "desk") {
             const lbl = document.createElement("span");
@@ -979,14 +822,9 @@
               s.textContent = student || `Platz ${idx + 1}`;
               s.onpointerdown = e => {
                 if (e.pointerType === "mouse" && e.button !== 0) return;
-                e.stopPropagation();
-                e.preventDefault();
-                handleSeatSwap(it, idx);
+                e.stopPropagation(); e.preventDefault(); handleSeatSwap(it, idx);
               };
-              s.ondblclick = e => {
-                e.stopPropagation();
-                handleSeatSwap(it, idx);
-              };
+              s.ondblclick = e => { e.stopPropagation(); handleSeatSwap(it, idx); };
               wrap.appendChild(s);
             });
             el.appendChild(wrap);
@@ -995,37 +833,28 @@
           el.onpointerdown = e => {
             if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
             if (e.pointerType === "mouse" && e.button !== 0) return;
-            e.stopPropagation();
-            e.preventDefault();
+            e.stopPropagation(); e.preventDefault();
             state.selectedId = it.id;
             room.querySelectorAll(".el.selected").forEach(n => n.classList.remove("selected"));
             el.classList.add("selected");
             syncLabel();
             const scale = Math.max(0.1, getCurrentScale());
             const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
-            let rafId = 0;
-            let lastX = ox, lastY = oy;
+            let rafId = 0, lastX = ox, lastY = oy;
             const move = ev => {
-              const dx = (ev.clientX - sx) / scale;
-              const dy = (ev.clientY - sy) / scale;
-              lastX = clamp(snap(ox + dx), it.w, 835);
-              lastY = clamp(snap(oy + dy), it.h, 1100);
+              lastX = clamp(snap(ox + (ev.clientX - sx) / scale), it.w, ROOM_W);
+              lastY = clamp(snap(oy + (ev.clientY - sy) / scale), it.h, ROOM_H);
               if (!rafId) {
                 rafId = requestAnimationFrame(() => {
-                  rafId = 0;
-                  it.x = lastX;
-                  it.y = lastY;
-                  el.style.left = (it.x * sxRatio) + "px";
-                  el.style.top = (it.y * syRatio) + "px";
+                  rafId = 0; it.x = lastX; it.y = lastY;
+                  el.style.left = it.x + "px"; el.style.top = it.y + "px";
                 });
               }
             };
             const up = () => {
               if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-              it.x = lastX;
-              it.y = lastY;
-              el.style.left = (it.x * sxRatio) + "px";
-              el.style.top = (it.y * syRatio) + "px";
+              it.x = lastX; it.y = lastY;
+              el.style.left = it.x + "px"; el.style.top = it.y + "px";
               window.removeEventListener("pointermove", move);
               window.removeEventListener("pointerup", up);
               window.removeEventListener("pointercancel", up);
@@ -1035,12 +864,11 @@
             window.addEventListener("pointerup", up);
             window.addEventListener("pointercancel", up);
           };
+
           attachDoubleTapDelete(el, () => {
             state.items = state.items.filter(x => x.id !== it.id);
             if (state.selectedId === it.id) state.selectedId = null;
-            renderRoom();
-            syncLabel();
-            saveCurrentClass();
+            renderRoom(); syncLabel(); saveCurrentClass();
             setStatus(`${it.label || "Element"} gelöscht.`, "ok");
           });
           room.appendChild(el);
@@ -1060,31 +888,29 @@
       $("sheetBackdrop").onclick = () => setMobileTab("room");
 
       $("btnFit").onclick = () => {
-        state.fitMode = true;
-        state.zoom = 1;
+        state.fitMode = true; state.zoom = 1;
         $("btnFit").classList.add("active-toggle");
         applyRoomScale();
       };
       $("btnZoomIn").onclick = () => {
+        const cur = state.fitMode ? getCurrentScale() : state.zoom;
         state.fitMode = false;
-        const cur = state.zoom && state.zoom !== 1 ? state.zoom : getCurrentScale();
-        state.zoom = Math.min(1.8, +(cur + 0.18).toFixed(2));
+        state.zoom = Math.min(1.6, +(cur + 0.12).toFixed(2));
         $("btnFit").classList.remove("active-toggle");
         applyRoomScale();
       };
       $("btnZoomOut").onclick = () => {
+        const cur = state.fitMode ? getCurrentScale() : state.zoom;
         state.fitMode = false;
-        const cur = state.zoom && state.zoom !== 1 ? state.zoom : getCurrentScale();
-        state.zoom = Math.max(0.2, +(cur - 0.18).toFixed(2));
+        state.zoom = Math.max(0.22, +(cur - 0.12).toFixed(2));
         $("btnFit").classList.remove("active-toggle");
         applyRoomScale();
       };
-      window.addEventListener("resize", () => { applyRoomScale(); renderRoom(); });
-      window.addEventListener("orientationchange", () => setTimeout(() => { applyRoomScale(); renderRoom(); }, 120));
+      window.addEventListener("resize", () => applyRoomScale());
+      window.addEventListener("orientationchange", () => setTimeout(() => applyRoomScale(), 120));
 
       $("classPicker").onchange = e => {
-        const store = loadClassesStore();
-        const chosen = store[e.target.value];
+        const chosen = loadClassesStore()[e.target.value];
         if (chosen) applyClassRecord(chosen);
       };
       $("className").oninput = () => saveCurrentClass();
@@ -1102,16 +928,14 @@
       $("btnSolve").onclick = solve;
       $("btnPrint").onclick = () => {
         saveCurrentClass();
-        const title = state.className || "Sitzplan-Studio";
-        $("printHeader").textContent = `${title} · ${new Date().toLocaleDateString("de-DE")}`;
+        $("printHeader").textContent = `${state.className || "Sitzplan-Studio"} · ${new Date().toLocaleDateString("de-DE")}`;
         window.print();
       };
       $("btnMenu").onclick = e => { e.stopPropagation(); $("menu").classList.toggle("open"); };
       window.addEventListener("click", () => $("menu").classList.remove("open"));
-      window.addEventListener("keydown", e => {
-        if (e.key === "Escape") $("menu").classList.remove("open");
-      });
-            $("btnResetSw").onclick = async () => {
+      window.addEventListener("keydown", e => { if (e.key === "Escape") $("menu").classList.remove("open"); });
+
+      $("btnResetSw").onclick = async () => {
         try {
           if ("serviceWorker" in navigator) {
             const regs = await navigator.serviceWorker.getRegistrations();
@@ -1126,19 +950,14 @@
       };
       $("btnClearSeats").onclick = () => { state.items.forEach(i => { if (i.seats) i.seats.fill(null); }); state.swap = null; renderRoom(); saveCurrentClass(); };
       $("btnPrivacyInfo").onclick = () => {
-        alert("Datenschutz (Offline-Modus): Alle Klassen, Namen, Regeln und Fotos verbleiben ausschließlich lokal auf Ihrem Gerät (localStorage / lokale Dateien). Es findet keine Übertragung ins Internet statt. Für Gerätewechsel bitte regelmäßig eine .json-Sicherung exportieren.");
+        alert("Datenschutz (Offline-Modus): Alle Klassen, Namen, Regeln und Fotos verbleiben ausschließlich lokal auf Ihrem Gerät.");
       };
       $("btnSave").onclick = () => {
         saveCurrentClass();
         const exportObj = {
-          app: "Sitzplan-Studio",
-          privacy: "local-only",
-          classId: state.classId,
-          className: state.className,
-          students: state.students,
-          rules: state.rules,
-          walls: state.walls,
-          items: state.items
+          app: "Sitzplan-Studio", privacy: "local-only", classId: state.classId,
+          className: state.className, students: state.students, rules: state.rules,
+          walls: state.walls, items: state.items
         };
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([JSON.stringify(exportObj, null, 2)], { type: "application/json" }));
@@ -1153,29 +972,22 @@
           try {
             const loaded = JSON.parse(r.result);
             applyClassRecord({
-              id: loaded.classId || ("cls_" + Date.now()),
-              name: loaded.className || "",
-              students: loaded.students,
-              rules: loaded.rules,
-              walls: loaded.walls,
-              items: loaded.items
+              id: loaded.classId || ("cls_" + Date.now()), name: loaded.className || "",
+              students: loaded.students, rules: loaded.rules, walls: loaded.walls, items: loaded.items
             });
-            saveCurrentClass();
-            setStatus("Projekt geladen.", "ok");
-          } catch {
-            setStatus("Ungültige JSON-Datei.", "warn");
-          }
+            saveCurrentClass(); setStatus("Projekt geladen.", "ok");
+          } catch { setStatus("Ungültige JSON-Datei.", "warn"); }
         };
         r.readAsText(f); e.target.value = "";
       };
 
-            function addWallTag(label, side = "top") {
+      function addWallTag(label, side = "top") {
         const id = "w_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
         const sameSide = state.walls.filter(w => w.side === side).length;
-        const pos = clamp01(0.25 + ((sameSide * 0.22) % 0.6));
+        const pos = clamp01(0.25 + ((sameSide * 0.22) % 0.55));
         state.walls.push({ id, label, side, pos });
         renderRoom(); saveCurrentClass();
-        setStatus(`${label} am Rand hinzugefügt (Ziehen zum Verschieben, Doppelklick zum Löschen).`, "ok");
+        setStatus(`${label} am Rand hinzugefügt.`, "ok");
       }
       $("btnAddWindow").onclick = () => addWallTag("FENSTER", "left");
       $("btnAddDoor").onclick = () => addWallTag("TÜR", "right");
@@ -1183,23 +995,18 @@
       $("btnRotate").onclick = () => {
         const it = state.items.find(x => x.id === state.selectedId); if (!it) return;
         it.rot = (it.rot + 90) % 360; [it.w, it.h] = [it.h, it.w];
-        it.x = clamp(snap(it.x), it.w, 835); it.y = clamp(snap(it.y), it.h, 1100);
+        it.x = clamp(snap(it.x), it.w, ROOM_W); it.y = clamp(snap(it.y), it.h, ROOM_H);
         renderRoom(); saveCurrentClass();
       };
-                  $("btnRestoreDefaultRoom").onclick = () => {
+      $("btnRestoreDefaultRoom").onclick = () => {
         const currentSeats = state.items.filter(x => x.seats).flatMap(x => x.seats.filter(Boolean));
         const fresh = defaultItems();
         let si = 0;
         for (const it of fresh) {
           if (!it.seats) continue;
-          for (let i = 0; i < it.seats.length; i++) {
-            if (si < currentSeats.length) it.seats[i] = currentSeats[si++];
-          }
+          for (let i = 0; i < it.seats.length; i++) if (si < currentSeats.length) it.seats[i] = currentSeats[si++];
         }
-        state.items = fresh;
-        state.walls = defaultWalls();
-        state.selectedId = null;
-        state.swap = null;
+        state.items = fresh; state.walls = defaultWalls(); state.selectedId = null; state.swap = null;
         renderRoom(); syncLabel(); saveCurrentClass();
         setStatus("Standard-Klassenzimmer wiederhergestellt.", "ok");
       };
@@ -1212,42 +1019,21 @@
 
       const dlg = $("photoDialog");
       $("btnPhoto").onclick = () => {
-        $("photoError").style.display = "none";
-        $("photoError").textContent = "";
-        if (typeof dlg.showModal === "function") dlg.showModal();
-        else dlg.setAttribute("open", "");
+        $("photoError").style.display = "none"; $("photoError").textContent = "";
+        if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
       };
-      $("photoCancel").onclick = () => {
-        if (typeof dlg.close === "function") dlg.close();
-        else dlg.removeAttribute("open");
-      };
+      $("photoCancel").onclick = () => { if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open"); };
       $("photoInput").onchange = e => {
-        const f = e.target.files?.[0];
-        const img = $("photoPreview");
-        const err = $("photoError");
-        err.style.display = "none";
-        err.textContent = "";
-        if (!f) return;
+        const f = e.target.files?.[0]; const img = $("photoPreview"); const err = $("photoError");
+        err.style.display = "none"; err.textContent = ""; if (!f) return;
         const r = new FileReader();
-        r.onerror = () => {
-          err.textContent = "Foto konnte nicht gelesen werden. Bitte ein Bild aus der Mediathek wählen oder Namen unten eintragen.";
-          err.style.display = "block";
-        };
-        r.onload = () => {
-          img.onerror = () => {
-            err.textContent = "Vorschau fehlgeschlagen. Du kannst die Namen trotzdem unten eintragen.";
-            err.style.display = "block";
-          };
-          img.src = r.result;
-          img.style.display = "block";
-        };
+        r.onerror = () => { err.textContent = "Foto konnte nicht gelesen werden."; err.style.display = "block"; };
+        r.onload = () => { img.src = r.result; img.style.display = "block"; };
         r.readAsDataURL(f);
       };
       $("photoApply").onclick = () => {
-        addStudents($("photoNames").value);
-        $("photoNames").value = "";
-        if (typeof dlg.close === "function") dlg.close();
-        else dlg.removeAttribute("open");
+        addStudents($("photoNames").value); $("photoNames").value = "";
+        if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open");
       };
 
       $("ruleKind").onchange = () => { $("ruleB").disabled = !needsSecondStudent($("ruleKind").value); };
@@ -1269,7 +1055,6 @@
         stageScrollEl.addEventListener("gesturestart", e => e.preventDefault());
         stageScrollEl.addEventListener("gesturechange", e => e.preventDefault());
       }
-
 
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
