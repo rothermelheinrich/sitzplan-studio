@@ -106,7 +106,8 @@
     .print-header { display: none; margin-bottom: 10px; font-weight: 700; font-size: 1.05rem; }
     .stage-scroll {
       overflow: auto; -webkit-overflow-scrolling: touch;
-      border-radius: 8px; background: #f8fafc; padding: 36px 56px; min-width: 0;
+      border-radius: 8px; background: #f8fafc; padding: 24px 56px; min-width: 0;
+      display: flex; align-items: center; justify-content: center;
     }
     .room-scaler { width: 1180px; height: 760px; transform-origin: top left; }
     .room {
@@ -404,7 +405,16 @@
       const GRID = 30;
       const STORAGE_KEY = "sitzplan_studio_classes_v1";
 
-      const defaultItems = () => ([
+      const defaultItems = () => (isDesktopView() ? [
+        { id: "b1", kind: "board", label: "TAFEL", x: 265, y: 20, w: 650, h: 92, rot: 0 },
+        { id: "d1", kind: "desk", label: "PULT", x: 45, y: 132, w: 210, h: 96, rot: 0 },
+        { id: "t1", kind: "double", label: "Tisch 1", x: 45, y: 262, w: 330, h: 145, rot: 0, seats: [null, null] },
+        { id: "t2", kind: "double", label: "Tisch 2", x: 425, y: 262, w: 330, h: 145, rot: 0, seats: [null, null] },
+        { id: "t3", kind: "double", label: "Tisch 3", x: 805, y: 262, w: 330, h: 145, rot: 0, seats: [null, null] },
+        { id: "t4", kind: "double", label: "Tisch 4", x: 45, y: 442, w: 330, h: 145, rot: 0, seats: [null, null] },
+        { id: "t5", kind: "double", label: "Tisch 5", x: 425, y: 442, w: 330, h: 145, rot: 0, seats: [null, null] },
+        { id: "t6", kind: "double", label: "Tisch 6", x: 805, y: 442, w: 330, h: 145, rot: 0, seats: [null, null] }
+      ] : [
         { id: "b1", kind: "board", label: "TAFEL", x: 115, y: 20, w: 605, h: 105, rot: 0 },
         { id: "d1", kind: "desk", label: "PULT", x: 30, y: 150, w: 225, h: 115, rot: 0 },
         { id: "t1", kind: "double", label: "Tisch 1", x: 35, y: 310, w: 360, h: 205, rot: 0, seats: [null, null] },
@@ -532,7 +542,7 @@
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
         const rect = scroll ? scroll.getBoundingClientRect() : null;
-        const pad = isMob ? 16 : 128;
+        const pad = isMob ? 16 : 112;
         const availW = rect && rect.width > 60 ? Math.max(120, rect.width - pad) : Math.max(120, window.innerWidth - pad);
         const availH = rect && rect.height > 60 ? Math.max(120, rect.height - pad) : Math.max(140, window.innerHeight * 0.55);
         return { availW, availH, isMob };
@@ -553,22 +563,23 @@
         if (nextW !== ROOM_W || nextH !== ROOM_H) {
           const prevW = ROOM_W, prevH = ROOM_H;
           ROOM_W = nextW; ROOM_H = nextH;
-          const sx = ROOM_W / prevW, sy = ROOM_H / prevH;
-          for (const it of state.items) {
-            if (it.kind === "board") {
-              it.w = Math.min(Math.round(it.w * sx), ROOM_W - 140);
-              it.x = Math.round((ROOM_W - it.w) / 2);
-              it.y = 24;
-            } else if (it.kind === "desk") {
-              it.x = 56;
-              it.y = 148;
-            } else {
-              it.x = clamp(snap(it.x * sx), Math.min(it.w, ROOM_W - 60), ROOM_W - 30);
+          const isDesk = ROOM_W === DESKTOP_W;
+          const defaultIds = new Set(["b1","d1","t1","t2","t3","t4","t5","t6"]);
+          const allDefault = state.items.length === 8 && state.items.every(x => defaultIds.has(x.id));
+          if (isDesk && allDefault) {
+            const seatsById = Object.fromEntries(state.items.filter(x => x.seats).map(x => [x.id, x.seats]));
+            const fresh = defaultItems();
+            for (const it of fresh) if (it.seats && seatsById[it.id]) it.seats = seatsById[it.id];
+            state.items = fresh;
+          } else {
+            const sx = ROOM_W / prevW, sy = ROOM_H / prevH;
+            for (const it of state.items) {
+              it.x = clamp(snap(it.x * sx), Math.min(it.w, ROOM_W - 40), ROOM_W - 20);
               it.y = clamp(snap(it.y * sy), Math.min(it.h, ROOM_H - 40), ROOM_H - 20);
+              if (it.x < 24) it.x = 24;
+              if (it.x + it.w > ROOM_W - 24) it.x = Math.max(24, ROOM_W - 24 - it.w);
+              if (it.y + it.h > ROOM_H - 24) it.y = Math.max(24, ROOM_H - 24 - it.h);
             }
-            if (it.x < 36) it.x = 36;
-            if (it.x + it.w > ROOM_W - 36) it.x = Math.max(36, ROOM_W - 36 - it.w);
-            if (it.y + it.h > ROOM_H - 24) it.y = Math.max(24, ROOM_H - 24 - it.h);
           }
         }
       }
