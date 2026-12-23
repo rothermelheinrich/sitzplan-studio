@@ -216,7 +216,20 @@
         display: flex; flex-direction: column;
       }
       header { position: relative; flex: 0 0 auto; padding: 5px 8px; gap: 4px; }
-      .offline-pill, #btnNewClassInline, .class-input, .meta, #btnFit { display: none; }
+      .offline-pill, #btnNewClassInline, .meta, #btnFit { display: none; }
+      .class-input { display: inline-block; width: 108px; max-width: 112px; min-height: 30px; padding: 3px 6px; font-size: 13px; }
+      .menu {
+        position: fixed;
+        top: calc(44px + env(safe-area-inset-top));
+        left: 8px;
+        right: 8px;
+        min-width: 0;
+        max-width: calc(100vw - 16px);
+        max-height: calc(100dvh - 110px);
+        overflow-y: auto;
+        z-index: 80;
+      }
+      .menu button { white-space: normal; line-height: 1.25; }
       .title-group h1 { font-size: 0.95rem; }
       .class-select { max-width: 135px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
       .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
@@ -247,7 +260,7 @@
       .stage-scroll {
         position: relative; flex: 1 1 auto; min-height: 180px; width: 100%;
         display: flex; align-items: center; justify-content: center;
-        padding: 8px; overflow: hidden; touch-action: none;
+        padding: 12px 26px; overflow: hidden; touch-action: none;
         overscroll-behavior: none; background: #f1f5f9;
       }
       .room-scaler { position: relative; flex: 0 0 auto; transform-origin: top left; }
@@ -261,7 +274,7 @@
       .seat { font-size: 1.5rem; padding: 6px 8px; }
       .el.board { font-size: 2.1rem; }
       .el.desk { font-size: 1.45rem; }
-      .wall-tag { font-size: 1.25rem; padding: 6px 14px; }
+      .wall-tag { font-size: 1.15rem; padding: 5px 12px; }
     }
   </style>
 </head>
@@ -312,7 +325,6 @@
             <button id="btnAddDoor" type="button">+ Tür</button>
           </div>
           <div class="row">
-            <button id="btnRotate" type="button">Drehen</button>
             <input id="labelEdit" placeholder="Beschriftung" disabled />
           </div>
           <p class="meta" style="margin:6px 0 0;">Tipp: Doppelklick / Doppeltipp löscht Tische, Tafel, Pult, Fenster &amp; Tür.</p>
@@ -364,6 +376,7 @@
           <button id="btnZoomOut" type="button" aria-label="Verkleinern">−</button>
           <button id="btnZoomIn" type="button" aria-label="Vergrößern">+</button>
           <button id="btnMoveMode" type="button">Tische schieben</button>
+          <button id="btnRotateStage" type="button" disabled>Drehen</button>
         </div>
         <div id="status" class="status">Doppeltap = Löschen · 1-Tap = Tausch</div>
       </div>
@@ -514,7 +527,12 @@
         saveCurrentClass();
         applyClassRecord({ id: "cls_" + Date.now(), name: "", students: [], rules: [], walls: defaultWalls(), items: defaultItems() });
         saveCurrentClass();
-        $("className").focus();
+        const inp = $("className");
+        if (inp) {
+          inp.value = "";
+          inp.focus();
+          if (typeof inp.select === "function") inp.select();
+        }
       }
 
       function applyWallPosition(el, w) {
@@ -525,9 +543,11 @@
         } else if (w.side === "bottom") {
           el.style.bottom = "-16px"; el.style.left = pct; el.style.transform = "translate(-50%, 0)";
         } else if (w.side === "left") {
-          el.style.left = "-28px"; el.style.top = pct; el.style.transform = "translate(-50%, -50%) rotate(-90deg)";
+          const off = isDesktopView() ? "-28px" : "-18px";
+          el.style.left = off; el.style.top = pct; el.style.transform = "translate(-50%, -50%) rotate(-90deg)";
         } else {
-          el.style.right = "-28px"; el.style.top = pct; el.style.transform = "translate(50%, -50%) rotate(90deg)";
+          const off = isDesktopView() ? "-28px" : "-18px";
+          el.style.right = off; el.style.top = pct; el.style.transform = "translate(50%, -50%) rotate(90deg)";
         }
       }
 
@@ -542,7 +562,7 @@
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
         const rect = scroll ? scroll.getBoundingClientRect() : null;
-        const pad = isMob ? 16 : 112;
+        const pad = isMob ? 56 : 112;
         const availW = rect && rect.width > 60 ? Math.max(120, rect.width - pad) : Math.max(120, window.innerWidth - pad);
         const availH = rect && rect.height > 60 ? Math.max(120, rect.height - pad) : Math.max(140, window.innerHeight * 0.55);
         return { availW, availH, isMob };
@@ -682,6 +702,7 @@
         const it = state.items.find(x => x.id === state.selectedId);
         $("labelEdit").disabled = !it;
         $("labelEdit").value = it ? it.label : "";
+        if ($("btnRotateStage")) $("btnRotateStage").disabled = !it;
       }
 
       function getSeats() {
@@ -962,6 +983,7 @@
             room.querySelectorAll(".el.selected").forEach(n => n.classList.remove("selected"));
             el.classList.add("selected");
             syncLabel();
+            setStatus(`${it.label || "Tisch"} ausgewählt: Ziehen zum Verschieben · Doppelklick/Doppeltipp zum Löschen.`, "ok");
             const scale = Math.max(0.1, getCurrentScale());
             const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
             let rafId = 0, lastX = ox, lastY = oy;
@@ -1134,12 +1156,14 @@
       $("btnAddWindow").onclick = () => addWallTag("FENSTER", "left");
       $("btnAddDoor").onclick = () => addWallTag("TÜR", "right");
       $("addElement").onclick = () => addItem($("elKind").value);
-      $("btnRotate").onclick = () => {
+      const rotateSelected = () => {
         const it = state.items.find(x => x.id === state.selectedId); if (!it) return;
         it.rot = (it.rot + 90) % 360; [it.w, it.h] = [it.h, it.w];
         it.x = clamp(snap(it.x), it.w, ROOM_W); it.y = clamp(snap(it.y), it.h, ROOM_H);
-        renderRoom(); saveCurrentClass();
+        renderRoom(); syncLabel(); saveCurrentClass();
+        setStatus(`${it.label || "Tisch"} gedreht (${it.rot}°).`, "ok");
       };
+      $("btnRotateStage").onclick = rotateSelected;
       $("btnRestoreDefaultRoom").onclick = () => {
         const currentSeats = state.items.filter(x => x.seats).flatMap(x => x.seats.filter(Boolean));
         const fresh = defaultItems();
@@ -1189,7 +1213,14 @@
           renderRules(); saveCurrentClass();
         }
       };
-      room.onpointerdown = () => { if (state.selectedId !== null) { state.selectedId = null; renderRoom(); syncLabel(); } };
+      room.onpointerdown = () => {
+        if (state.selectedId !== null) {
+          state.selectedId = null;
+          renderRoom();
+          syncLabel();
+          setStatus(state.moveMode ? "Schiebe-Modus aktiv: Tische direkt verschieben." : "Doppeltap = Löschen · 1-Tap = Tausch", state.moveMode ? "ok" : "");
+        }
+      };
 
       const stageScrollEl = document.querySelector(".stage-scroll");
       if (stageScrollEl) {
