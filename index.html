@@ -216,8 +216,9 @@
         display: flex; flex-direction: column;
       }
       header { position: relative; flex: 0 0 auto; padding: 5px 8px; gap: 4px; }
+      .title-group { width: 100%; flex-wrap: nowrap; gap: 5px; }
       .offline-pill, #btnNewClassInline, .meta, #btnFit { display: none; }
-      .class-input { display: inline-block; width: 108px; max-width: 112px; min-height: 30px; padding: 3px 6px; font-size: 13px; }
+      .class-input { display: inline-block; flex: 1 1 68px; width: auto; min-width: 60px; max-width: 110px; min-height: 28px; padding: 2px 6px; font-size: 13px; }
       .menu {
         position: fixed;
         top: calc(44px + env(safe-area-inset-top));
@@ -231,7 +232,7 @@
       }
       .menu button { white-space: normal; line-height: 1.25; }
       .title-group h1 { font-size: 0.95rem; }
-      .class-select { max-width: 135px; font-size: 13px; padding: 3px 6px; min-height: 30px; }
+      .class-select { flex: 0 1 92px; min-width: 0; max-width: 105px; font-size: 13px; padding: 2px 5px; min-height: 28px; }
       .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
       .app {
         position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: none;
@@ -248,7 +249,7 @@
       }
       .stage-wrap {
         flex: 1 1 auto; min-height: 0; width: 100%;
-        border: none; border-radius: 0; padding: 4px 4px 10px;
+        border: none; border-radius: 0; padding: 4px 0 8px;
         display: flex; flex-direction: column;
       }
       .stage-toolbar { flex: 0 0 auto; margin-bottom: 4px; gap: 4px; }
@@ -260,7 +261,7 @@
       .stage-scroll {
         position: relative; flex: 1 1 auto; min-height: 180px; width: 100%;
         display: flex; align-items: center; justify-content: center;
-        padding: 12px 26px; overflow: hidden; touch-action: none;
+        padding: 6px 20px; overflow: hidden; touch-action: none;
         overscroll-behavior: none; background: #f1f5f9;
       }
       .room-scaler { position: relative; flex: 0 0 auto; transform-origin: top left; }
@@ -543,10 +544,10 @@
         } else if (w.side === "bottom") {
           el.style.bottom = "-16px"; el.style.left = pct; el.style.transform = "translate(-50%, 0)";
         } else if (w.side === "left") {
-          const off = isDesktopView() ? "-28px" : "-18px";
+          const off = isDesktopView() ? "-28px" : "-14px";
           el.style.left = off; el.style.top = pct; el.style.transform = "translate(-50%, -50%) rotate(-90deg)";
         } else {
-          const off = isDesktopView() ? "-28px" : "-18px";
+          const off = isDesktopView() ? "-28px" : "-14px";
           el.style.right = off; el.style.top = pct; el.style.transform = "translate(50%, -50%) rotate(90deg)";
         }
       }
@@ -562,9 +563,10 @@
         const scroll = document.querySelector(".stage-scroll");
         const isMob = window.innerWidth <= 920;
         const rect = scroll ? scroll.getBoundingClientRect() : null;
-        const pad = isMob ? 56 : 112;
-        const availW = rect && rect.width > 60 ? Math.max(120, rect.width - pad) : Math.max(120, window.innerWidth - pad);
-        const availH = rect && rect.height > 60 ? Math.max(120, rect.height - pad) : Math.max(140, window.innerHeight * 0.55);
+        const padW = isMob ? 30 : 112;
+        const padH = isMob ? 10 : 112;
+        const availW = rect && rect.width > 60 ? Math.max(120, rect.width - padW) : Math.max(120, window.innerWidth - padW);
+        const availH = rect && rect.height > 60 ? Math.max(120, rect.height - padH) : Math.max(140, window.innerHeight * 0.55);
         return { availW, availH, isMob };
       }
 
