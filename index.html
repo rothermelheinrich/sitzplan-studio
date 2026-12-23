@@ -397,12 +397,16 @@
   </nav>
 
   <dialog id="photoDialog">
-    <h3 style="margin:0 0 6px;">Klassenliste abfotografieren</h3>
-    <p class="meta" style="margin:0 0 8px;">Bleibt vollständig lokal auf dem Gerät. Bild wählen/aufnehmen und Namen zeilenweise übernehmen.</p>
+    <h3 style="margin:0 0 6px;">Klassenliste abfotografieren (Lokale OCR)</h3>
+    <p class="meta" style="margin:0 0 8px;">Bleibt lokal auf dem Gerät. Bild wählen, optional lokal per OCR erkennen lassen und Namen prüfen/übernehmen.</p>
     <input id="photoInput" type="file" accept="image/*" style="width:100%;" />
+    <div class="row" style="margin-top:8px;">
+      <button id="btnRunOcr" type="button" disabled>Text lokal erkennen (OCR)</button>
+    </div>
+    <div id="photoStatus" class="status" style="margin-top:6px;"></div>
     <div id="photoError" class="status warn" style="display:none;"></div>
     <img id="photoPreview" class="photo-preview" alt="Vorschau" />
-    <textarea id="photoNames" placeholder="Namen aus dem Foto eintragen (1 pro Zeile)..." style="margin-top:8px; min-height:110px;"></textarea>
+    <textarea id="photoNames" placeholder="Erkannte oder eingetragene Namen (1 pro Zeile)..." style="margin-top:8px; min-height:110px;"></textarea>
     <div class="row" style="margin-top:10px; justify-content:flex-end;">
       <button id="photoCancel" type="button">Schließen</button>
       <button id="photoApply" class="primary" type="button">Übernehmen</button>
@@ -1186,18 +1190,88 @@
       $("fileList").onchange = e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => addStudents(r.result); r.readAsText(f); e.target.value = ""; };
 
       const dlg = $("photoDialog");
+      let ocrScriptPromise = null;
+      function loadTesseractScript() {
+        if (window.Tesseract && typeof window.Tesseract.recognize === "function") {
+          return Promise.resolve(window.Tesseract);
+        }
+        if (ocrScriptPromise) return ocrScriptPromise;
+        ocrScriptPromise = new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+          s.async = true;
+          s.onload = () => {
+            if (window.Tesseract) resolve(window.Tesseract);
+            else reject(new Error("OCR-Bibliothek nicht verfügbar."));
+          };
+          s.onerror = () => {
+            ocrScriptPromise = null;
+            reject(new Error("Offline ohne gecachte OCR-Bibliothek. Bitte Namen direkt eintragen oder CSV/TXT nutzen."));
+          };
+          document.head.appendChild(s);
+        });
+        return ocrScriptPromise;
+      }
+      function cleanOcrLines(rawText) {
+        return String(rawText || "")
+          .split(/\r?\n/)
+          .map(line => line.replace(/^\s*[\d).:\-•*]+\s*/, "").replace(/[^\p{L}\p{M}\s.'-]/gu, " ").replace(/\s+/g, " ").trim())
+          .filter(line => line.length >= 2);
+      }
       $("btnPhoto").onclick = () => {
         $("photoError").style.display = "none"; $("photoError").textContent = "";
+        $("photoStatus").textContent = "";
         if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
       };
       $("photoCancel").onclick = () => { if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open"); };
       $("photoInput").onchange = e => {
         const f = e.target.files?.[0]; const img = $("photoPreview"); const err = $("photoError");
-        err.style.display = "none"; err.textContent = ""; if (!f) return;
+        err.style.display = "none"; err.textContent = "";
+        $("photoStatus").textContent = "";
+        $("btnRunOcr").disabled = !f;
+        if (!f) return;
         const r = new FileReader();
         r.onerror = () => { err.textContent = "Foto konnte nicht gelesen werden."; err.style.display = "block"; };
         r.onload = () => { img.src = r.result; img.style.display = "block"; };
         r.readAsDataURL(f);
+      };
+      $("btnRunOcr").onclick = async () => {
+        const img = $("photoPreview");
+        const err = $("photoError");
+        const st = $("photoStatus");
+        if (!img.src || img.style.display === "none") return;
+        err.style.display = "none"; err.textContent = "";
+        $("btnRunOcr").disabled = true;
+        st.className = "status";
+        st.textContent = "Lokale OCR wird vorbereitet...";
+        try {
+          const Tesseract = await loadTesseractScript();
+          const res = await Tesseract.recognize(img.src, "deu+eng", {
+            logger: m => {
+              if (m && m.status === "recognizing text" && typeof m.progress === "number") {
+                st.textContent = `Erkenne Namen: ${Math.round(m.progress * 100)} %`;
+              } else if (m && m.status) {
+                st.textContent = `OCR: ${m.status}`;
+              }
+            }
+          });
+          const lines = cleanOcrLines(res?.data?.text || "");
+          if (lines.length) {
+            const existing = $("photoNames").value.trim();
+            $("photoNames").value = existing ? (existing + "\n" + lines.join("\n")) : lines.join("\n");
+            st.className = "status ok";
+            st.textContent = `${lines.length} Zeile(n) erkannt – bitte kurz prüfen.`;
+          } else {
+            st.className = "status warn";
+            st.textContent = "Keine Namen erkannt. Bitte manuell eintragen oder CSV/TXT nutzen.";
+          }
+        } catch (ex) {
+          err.textContent = ex?.message || "Lokale OCR fehlgeschlagen.";
+          err.style.display = "block";
+          st.textContent = "";
+        } finally {
+          $("btnRunOcr").disabled = false;
+        }
       };
       $("photoApply").onclick = () => {
         addStudents($("photoNames").value); $("photoNames").value = "";
