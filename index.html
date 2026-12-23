@@ -687,6 +687,72 @@
         renderRoom(); syncLabel(); saveCurrentClass();
       }
 
+      function compactArrangeTables(minSeatsNeeded = 0) {
+        const tableItems = state.items.filter(x => x.seats);
+        const totalSeats = Math.max(minSeatsNeeded, getSeats().length);
+        const factor = totalSeats >= 35 ? 0.44 : (totalSeats >= 28 ? 0.52 : (totalSeats >= 21 ? 0.62 : (totalSeats > 12 ? 0.78 : 1)));
+        const baseW = { single: 220, double: 360, quad: 410 };
+        const baseH = { single: 185, double: 205, quad: 290 };
+        const gapX = 16, gapY = 16;
+        let cx = 30, cy = 240, rowH = 0;
+        const board = state.items.find(x => x.kind === "board");
+        if (board) {
+          board.h = totalSeats > 12 ? Math.max(65, Math.round(105 * factor)) : 105;
+          board.y = 16;
+        }
+        const desk = state.items.find(x => x.kind === "desk");
+        if (desk) {
+          desk.w = totalSeats > 12 ? Math.max(140, Math.round(225 * factor)) : 225;
+          desk.h = totalSeats > 12 ? Math.max(70, Math.round(115 * factor)) : 115;
+          desk.y = board ? board.y + board.h + 14 : 95;
+          desk.x = 30;
+        }
+        cy = desk ? (desk.y + desk.h + 18) : (board ? board.y + board.h + 24 : 160);
+        for (const t of tableItems) {
+          const vertical = t.rot === 90 || t.rot === 270;
+          const bw = Math.round((baseW[t.kind] || 300) * factor);
+          const bh = Math.round((baseH[t.kind] || 180) * factor);
+          t.w = vertical ? bh : bw;
+          t.h = vertical ? bw : bh;
+          if (cx + t.w > ROOM_W - 24 && cx > 30) {
+            cx = 30;
+            cy += rowH + gapY;
+            rowH = 0;
+          }
+          t.x = clamp(cx, t.w, ROOM_W);
+          t.y = clamp(cy, t.h, ROOM_H);
+          cx += t.w + gapX;
+          rowH = Math.max(rowH, t.h);
+        }
+      }
+
+      function ensureSeatsForStudents(targetCount) {
+        let addedTables = 0;
+        while (getSeats().length < targetCount && getSeats().length < 40) {
+          const remaining = targetCount - getSeats().length;
+          const roomLeft = 40 - getSeats().length;
+          const kind = (remaining === 1 || roomLeft === 1) ? "single" : "double";
+          const seatCount = kind === "single" ? 1 : 2;
+          const id = "i_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+          state.items.push({
+            id,
+            kind,
+            label: `Tisch ${state.items.filter(x => x.seats).length + 1}`,
+            x: 60,
+            y: 320,
+            w: kind === "single" ? 180 : 300,
+            h: kind === "single" ? 145 : 165,
+            rot: 0,
+            seats: new Array(seatCount).fill(null)
+          });
+          addedTables++;
+        }
+        if (addedTables > 0 || getSeats().length > 12) {
+          compactArrangeTables(targetCount);
+        }
+        return addedTables;
+      }
+
       function addStudents(raw) {
         const names = String(raw || "")
           .split(/[\r\n,;\t]+/)
@@ -699,8 +765,10 @@
           if (state.students.length >= 40) { skipped++; continue; }
           state.students.push(n); added++;
         }
+        const addedTables = ensureSeatsForStudents(state.students.length);
         renderStudents(); renderRoom(); saveCurrentClass();
         if (skipped) setStatus(`${added} übernommen, Limit von 40 SuS erreicht (${skipped} ignoriert).`, "warn");
+        else if (addedTables > 0) setStatus(`${added} Name(n) übernommen · ${addedTables} Tisch(e) automatisch ergänzt.`, "ok");
         else if (added) setStatus(`${added} Name(n) übernommen.`, "ok");
       }
 
@@ -734,7 +802,7 @@
       }
 
       function solve() {
-        const seats = getSeats();
+        let seats = getSeats();
         if (!state.students.length) { setStatus("Zuerst Namen hinzufügen.", "warn"); return; }
         if (seats.length > 40) {
           setStatus(`Maximal 40 Plätze erlaubt (aktuell ${seats.length}).`, "warn");
@@ -745,8 +813,12 @@
           return;
         }
         if (state.students.length > seats.length) {
-          setStatus(`Zu wenig Plätze (${seats.length} für ${state.students.length}).`, "warn");
-          return;
+          ensureSeatsForStudents(state.students.length);
+          seats = getSeats();
+          if (state.students.length > seats.length) {
+            setStatus(`Zu wenig Plätze (${seats.length} für ${state.students.length}).`, "warn");
+            return;
+          }
         }
         const board = state.items.find(x => x.kind === "board");
         const boardY = board ? board.y + board.h : 50;
@@ -1010,6 +1082,34 @@
               window.removeEventListener("pointermove", move);
               window.removeEventListener("pointerup", up);
               window.removeEventListener("pointercancel", up);
+              if (it.seats && (it.kind === "double" || it.kind === "single")) {
+                const cxA = it.x + it.w / 2, cyA = it.y + it.h / 2;
+                const target = state.items.find(other => {
+                  if (other.id === it.id || !other.seats || other.kind !== it.kind) return false;
+                  const cxB = other.x + other.w / 2, cyB = other.y + other.h / 2;
+                  return Math.hypot(cxA - cxB, cyA - cyB) < Math.max(85, Math.min(it.w, other.w) * 0.55);
+                });
+                if (target) {
+                  const mergedSeats = [...(target.seats || []), ...(it.seats || [])].slice(0, it.kind === "double" ? 4 : 2);
+                  if (it.kind === "double") {
+                    target.kind = "quad";
+                    target.label = target.label || "Vierertisch";
+                    target.w = Math.max(target.w, 340);
+                    target.h = Math.max(target.h, 230);
+                  } else {
+                    target.kind = "double";
+                    target.label = target.label || "Tisch";
+                    target.w = Math.max(target.w, 300);
+                    target.h = Math.max(target.h, 165);
+                  }
+                  target.seats = mergedSeats;
+                  state.items = state.items.filter(x => x.id !== it.id);
+                  state.selectedId = target.id;
+                  renderRoom(); syncLabel(); saveCurrentClass();
+                  setStatus(target.kind === "quad" ? "Zwei Doppeltische zu einem Vierertisch verbunden." : "Zwei Einzeltische zu einem Doppeltisch verbunden.", "ok");
+                  return;
+                }
+              }
               saveCurrentClass();
             };
             window.addEventListener("pointermove", move, { passive: false });
