@@ -161,6 +161,7 @@
       box-shadow: 0 2px 6px rgba(15,23,42,.12);
     }
     .wall-tag::after { content: ""; position: absolute; inset: -14px -16px; }
+    .wall-tag.selected { outline: 3px solid var(--accent); border-color: var(--accent); background: #eff6ff; color: #1d4ed8; }
     .wall-tag:active { cursor: grabbing; outline: 2.5px solid var(--accent); border-color: var(--accent); }
 
     .el { position: absolute; border-radius: 9px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: grab; }
@@ -487,6 +488,7 @@
         walls: defaultWalls(),
         items: defaultItems(),
         selectedId: null,
+        selectedWallId: null,
         swap: null,
         fitMode: true,
         zoom: 1,
@@ -573,13 +575,15 @@
         const pct = (w.pos * 100).toFixed(2) + "%";
         el.style.left = el.style.right = el.style.top = el.style.bottom = "auto";
         if (w.side === "top") {
-          el.style.top = "-24px"; el.style.left = pct; el.style.transform = "translate(-50%, -100%)";
+          el.style.top = "0px"; el.style.left = pct; el.style.transform = "translate(-50%, -100%)";
         } else if (w.side === "bottom") {
-          el.style.bottom = "-24px"; el.style.left = pct; el.style.transform = "translate(-50%, 100%)";
+          el.style.bottom = "0px"; el.style.left = pct; el.style.transform = "translate(-50%, 100%)";
         } else if (w.side === "left") {
-          el.style.left = "-24px"; el.style.top = pct; el.style.transform = "translate(-50%, -50%) rotate(-90deg)";
+          el.style.left = "0px"; el.style.top = pct; el.style.transform = "translate(-100%, -50%) rotate(-90deg)";
+          el.style.transformOrigin = "right center";
         } else {
-          el.style.right = "-24px"; el.style.top = pct; el.style.transform = "translate(50%, -50%) rotate(90deg)";
+          el.style.right = "0px"; el.style.top = pct; el.style.transform = "translate(100%, -50%) rotate(90deg)";
+          el.style.transformOrigin = "left center";
         }
       }
 
@@ -1010,13 +1014,15 @@
 
         for (const w of state.walls) {
           const tag = document.createElement("div");
-          tag.className = "wall-tag";
+          const isWallSelected = state.selectedWallId === w.id;
+          tag.className = "wall-tag" + (isWallSelected ? " selected" : "");
           tag.textContent = w.label;
-          tag.title = "Ziehen zum Verschieben · Doppelklick zum Entfernen";
+          tag.title = "Einmal antippen zum Aktivieren, dann ziehen · Doppelklick zum Entfernen";
           applyWallPosition(tag, w);
           const removeWall = () => {
             if (state.walls.length <= 1) return;
             state.walls = state.walls.filter(x => x.id !== w.id);
+            if (state.selectedWallId === w.id) state.selectedWallId = null;
             renderRoom(); saveCurrentClass(); setStatus(`${w.label} entfernt.`, "ok");
           };
           tag.ondblclick = e => { e.stopPropagation(); removeWall(); };
@@ -1029,25 +1035,44 @@
             } else { wallLastTap = now; wallX = e.clientX; wallY = e.clientY; }
           });
           tag.onpointerdown = e => {
-            e.stopPropagation();
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            e.stopPropagation(); e.preventDefault();
+            if (state.selectedWallId !== w.id) {
+              state.selectedWallId = w.id;
+              state.selectedId = null;
+              syncLabel();
+              renderRoom();
+              setStatus(`${w.label} aktiviert – jetzt gedrückt halten und an die gewünschte Wand ziehen.`, "ok");
+              return;
+            }
+            const startX = e.clientX, startY = e.clientY;
+            let moved = false;
             const move = ev => {
+              if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+              moved = true;
               const rect = room.getBoundingClientRect();
               const x = Math.max(0, Math.min(rect.width, ev.clientX - rect.left));
               const y = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
-              const dists = [
+              const rawDists = [
                 { side: "top", d: y, pos: x / rect.width },
                 { side: "bottom", d: rect.height - y, pos: x / rect.width },
                 { side: "left", d: x, pos: y / rect.height },
                 { side: "right", d: rect.width - x, pos: y / rect.height }
-              ].sort((a, b) => a.d - b.d);
-              w.side = dists[0].side; w.pos = clamp01(dists[0].pos);
+              ];
+              const curEntry = rawDists.find(item => item.side === w.side);
+              const bestEntry = rawDists.sort((a, b) => a.d - b.d)[0];
+              const nextEntry = (curEntry && bestEntry.side !== w.side && bestEntry.d > curEntry.d - 28) ? curEntry : bestEntry;
+              w.side = nextEntry.side; w.pos = clamp01(nextEntry.pos);
               applyWallPosition(tag, w);
             };
             const up = () => {
               window.removeEventListener("pointermove", move);
               window.removeEventListener("pointerup", up);
               window.removeEventListener("pointercancel", up);
-              saveCurrentClass();
+              if (moved) {
+                saveCurrentClass();
+                setStatus(`${w.label} verschoben.`, "ok");
+              }
             };
             window.addEventListener("pointermove", move, { passive: false });
             window.addEventListener("pointerup", up);
@@ -1483,8 +1508,9 @@
         }
       };
       room.onpointerdown = () => {
-        if (state.selectedId !== null) {
+        if (state.selectedId !== null || state.selectedWallId !== null) {
           state.selectedId = null;
+          state.selectedWallId = null;
           renderRoom();
           syncLabel();
           setStatus(state.moveMode ? "Schiebe-Modus aktiv: Tische direkt verschieben." : "Doppeltap = Löschen · 1-Tap = Tausch", state.moveMode ? "ok" : "");
