@@ -40,8 +40,22 @@
       display: flex; flex-wrap: wrap; gap: 8px;
       align-items: center; justify-content: space-between;
     }
-    .title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .title-group h1 { margin: 0; font-size: 1.05rem; }
+    .title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+    .title-group h1 {
+      margin: 0; font-size: 1.02rem;
+      border: 2px solid var(--accent); background: #eff6ff; color: #1d4ed8;
+      border-radius: 8px; padding: 4px 10px; line-height: 1.1;
+      display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.14);
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .title-group h1:hover { background: #dbeafe; }
+    .title-group h1:active { transform: scale(0.98); }
+    .header-row-2 {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; width: 100%; flex-wrap: wrap;
+    }
+    .class-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
     .offline-pill {
       font-size: 0.72rem; font-weight: 700; color: var(--ok);
       background: #dcfce7; border: 1px solid #86efac; border-radius: 999px; padding: 2px 8px;
@@ -89,7 +103,11 @@
     .rules { display: flex; flex-direction: column; gap: 4px; max-height: 165px; overflow-y: auto; margin-top: 6px; }
     .rule-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.82rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; }
     .rule-item button { border: none; background: transparent; color: var(--muted); padding: 0 4px; min-height: auto; }
-    .status { font-size: 0.82rem; color: var(--muted); min-height: 18px; }
+    .status {
+      font-size: 0.82rem; color: var(--muted);
+      height: 40px; max-height: 40px; overflow-y: auto; overflow-x: hidden;
+      display: flex; align-items: center; line-height: 1.22; flex-shrink: 0;
+    }
     .status.ok { color: var(--ok); font-weight: 600; }
     .status.warn { color: var(--danger); font-weight: 600; }
 
@@ -216,7 +234,10 @@
         display: flex; flex-direction: column;
       }
       header { position: relative; flex: 0 0 auto; padding: 5px 8px; gap: 4px; }
-      .title-group { width: 100%; flex-wrap: nowrap; gap: 5px; }
+      .title-group { width: 100%; flex-wrap: wrap; gap: 5px; }
+      .title-group h1 { font-size: 0.88rem; padding: 3px 8px; }
+      .header-row-2 { flex-wrap: nowrap; gap: 4px; }
+      .class-controls { flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; }
       .offline-pill, #btnNewClassInline, .meta { display: none; }
       #btnFit { display: inline-flex; align-items: center; }
       .class-input { display: inline-block; flex: 1 1 68px; width: auto; min-width: 60px; max-width: 110px; min-height: 28px; padding: 2px 6px; font-size: 13px; }
@@ -258,8 +279,9 @@
       .stage-toolbar { flex: 0 0 auto; margin-bottom: 4px; gap: 4px; }
       .stage-toolbar button { min-height: 30px; padding: 2px 10px; font-size: 0.85rem; }
       .stage-toolbar .status {
-        width: 100%; flex: 1 1 100%; font-size: 0.78rem;
-        white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-height: 0;
+        width: 100%; flex: 1 1 100%; font-size: 0.75rem;
+        height: 36px; max-height: 36px; overflow-y: auto; overflow-x: hidden;
+        white-space: normal; overflow-wrap: anywhere; line-height: 1.2; flex-shrink: 0;
       }
       .stage-scroll {
         position: relative; flex: 1 1 auto; min-height: 180px; width: 100%;
@@ -287,14 +309,17 @@
     <div class="title-group">
       <h1 id="brandLogo" title="Seite neu laden" style="cursor:pointer;">Sitzplan-Studio</h1>
       <span class="offline-pill">100 % Offline</span>
-      <select id="classPicker" class="class-select" aria-label="Gespeicherte Klasse wählen"></select>
-      <input id="className" class="class-input" value="" placeholder="Klassenname" aria-label="Klassenname" />
-      <button id="btnNewClassInline" type="button">+ Neu</button>
       <span id="stats" class="meta">12 Plätze · 0 SuS</span>
     </div>
-    <div class="bar-actions">
-      <button id="btnSolve" class="primary">Berechnen</button>
-      <button id="btnMenu">Datei ▾</button>
+    <div class="header-row-2">
+      <div class="class-controls">
+        <select id="classPicker" class="class-select" aria-label="Gespeicherte Klasse wählen"></select>
+        <input id="className" class="class-input" value="" placeholder="Klasse eintragen" aria-label="Klasse eintragen" />
+        <button id="btnNewClassInline" type="button">+ Neu</button>
+      </div>
+      <div class="bar-actions">
+        <button id="btnSolve" class="primary">Berechnen</button>
+        <button id="btnMenu">Datei ▾</button>
       <div id="menu" class="menu">
         <button id="btnNewClass" type="button">Neue Klasse anlegen</button>
         <button id="btnSave" type="button">Projekt speichern (.json)</button>
@@ -310,6 +335,7 @@
         <button id="btnDeleteClass" class="danger-item" type="button">Gespeicherte Klasse löschen</button>
       </div>
       <input id="fileJson" type="file" accept=".json,application/json" hidden />
+      </div>
     </div>
   </header>
 
