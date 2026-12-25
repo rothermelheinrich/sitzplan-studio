@@ -217,7 +217,8 @@
       }
       header { position: relative; flex: 0 0 auto; padding: 5px 8px; gap: 4px; }
       .title-group { width: 100%; flex-wrap: nowrap; gap: 5px; }
-      .offline-pill, #btnNewClassInline, .meta, #btnFit { display: none; }
+      .offline-pill, #btnNewClassInline, .meta { display: none; }
+      #btnFit { display: inline-flex; align-items: center; }
       .class-input { display: inline-block; flex: 1 1 68px; width: auto; min-width: 60px; max-width: 110px; min-height: 28px; padding: 2px 6px; font-size: 13px; }
       .menu {
         position: fixed;
@@ -243,8 +244,10 @@
         position: fixed; left: 8px; right: 8px;
         top: calc(48px + env(safe-area-inset-top));
         bottom: calc(56px + env(safe-area-inset-bottom));
-        z-index: 50; overflow-y: auto; background: var(--bg);
-        border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+        z-index: 50; overflow-y: auto; overflow-x: hidden;
+        overscroll-behavior: contain; touch-action: pan-y;
+        background: var(--bg); border: 1px solid var(--border);
+        border-radius: 12px; padding: 10px;
         box-shadow: 0 14px 36px rgba(15, 23, 42, 0.25);
       }
       .stage-wrap {
@@ -255,8 +258,8 @@
       .stage-toolbar { flex: 0 0 auto; margin-bottom: 4px; gap: 4px; }
       .stage-toolbar button { min-height: 30px; padding: 2px 10px; font-size: 0.85rem; }
       .stage-toolbar .status {
-        width: auto; flex: 1 1 auto; font-size: 0.74rem;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0;
+        width: 100%; flex: 1 1 100%; font-size: 0.78rem;
+        white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-height: 0;
       }
       .stage-scroll {
         position: relative; flex: 1 1 auto; min-height: 180px; width: 100%;
@@ -282,7 +285,7 @@
 <body>
   <header>
     <div class="title-group">
-      <h1>Sitzplan-Studio</h1>
+      <h1 id="brandLogo" title="Seite neu laden" style="cursor:pointer;">Sitzplan-Studio</h1>
       <span class="offline-pill">100 % Offline</span>
       <select id="classPicker" class="class-select" aria-label="Gespeicherte Klasse wählen"></select>
       <input id="className" class="class-input" value="" placeholder="Klassenname" aria-label="Klassenname" />
@@ -291,12 +294,16 @@
     </div>
     <div class="bar-actions">
       <button id="btnSolve" class="primary">Berechnen</button>
-      <button id="btnPrint">PDF</button>
       <button id="btnMenu">Datei ▾</button>
       <div id="menu" class="menu">
         <button id="btnNewClass" type="button">Neue Klasse anlegen</button>
         <button id="btnSave" type="button">Projekt speichern (.json)</button>
         <button id="btnLoad" type="button">Projekt laden (.json)</button>
+        <button id="btnExportPdf" type="button">Exportieren: PDF</button>
+        <button id="btnExportPng" type="button">Exportieren: PNG</button>
+        <button id="btnExportJpg" type="button">Exportieren: JPG</button>
+        <button id="btnExportSvg" type="button">Exportieren: SVG</button>
+        <button id="btnPrint" type="button">Drucken</button>
         <button id="btnClearSeats" type="button">Plätze leeren</button>
         <button id="btnResetSw" type="button">Cache / Offline-Speicher neu laden</button>
         <button id="btnPrivacyInfo" type="button">Datenschutz (Offline-Hinweis)</button>
@@ -309,7 +316,7 @@
   <main id="app" class="app" data-tab="room">
     <aside class="col">
       <details class="card col-room setup-details" open>
-        <summary>1. Raum <span><button id="btnRestoreDefaultRoom" class="link-btn" type="button">Standard</button> · <button id="btnClearRoom" class="link-btn" type="button">Reset</button></span></summary>
+        <summary>1. Raum <span id="roomTableCount" class="meta">6 Tische</span> <span><button id="btnRestoreDefaultRoom" class="link-btn" type="button">Standard</button> · <button id="btnClearRoom" class="link-btn" type="button">Reset</button></span></summary>
         <div class="setup-body">
           <div class="row">
             <select id="elKind" aria-label="Elementart">
@@ -318,17 +325,14 @@
               <option value="quad">Vierertisch</option>
               <option value="board">Tafel</option>
               <option value="desk">Lehrerpult</option>
+              <option value="window">Fenster</option>
+              <option value="door">Tür</option>
             </select>
-            <button id="addElement" type="button">+ Hinzufügen</button>
-          </div>
-          <div class="row">
-            <button id="btnAddWindow" type="button">+ Fenster</button>
-            <button id="btnAddDoor" type="button">+ Tür</button>
+            <button id="addElement" type="button">+ Hinzufügen (6)</button>
           </div>
           <div class="row">
             <input id="labelEdit" placeholder="Beschriftung" disabled />
           </div>
-          <p class="meta" style="margin:6px 0 0;">Tipp: Doppelklick / Doppeltipp löscht Tische, Tafel, Pult, Fenster &amp; Tür.</p>
         </div>
       </details>
 
@@ -373,13 +377,13 @@
     <section class="stage-wrap">
       <div class="stage-toolbar">
         <div class="group">
-          <button id="btnFit" type="button" class="active-toggle">Einpassen</button>
+          <button id="btnFit" type="button" class="active-toggle">Startansicht</button>
           <button id="btnZoomOut" type="button" aria-label="Verkleinern">−</button>
           <button id="btnZoomIn" type="button" aria-label="Vergrößern">+</button>
           <button id="btnMoveMode" type="button">Tische schieben</button>
           <button id="btnRotateStage" type="button" disabled>Drehen</button>
         </div>
-        <div id="status" class="status">Doppeltap = Löschen · 1-Tap = Tausch</div>
+        <div id="status" class="status"></div>
       </div>
       <div id="printHeader" class="print-header"></div>
       <div class="stage-scroll">
@@ -392,7 +396,6 @@
 
   <div id="sheetBackdrop" class="mobile-sheet-backdrop"></div>
   <nav class="mobile-nav" aria-label="Ansicht wechseln">
-    <button id="tabRoom" class="active" type="button">Plan</button>
     <button id="tabSetup" type="button">Klasse, Raum &amp; Regeln</button>
   </nav>
 
@@ -635,13 +638,17 @@
       }
 
       function addItem(kind) {
+        if (kind === "window") { addWallTag("FENSTER", "left"); return; }
+        if (kind === "door") { addWallTag("TÜR", "right"); return; }
+        const tableIdx = state.items.filter(x => x.seats).length + 1;
         const spec = {
           board: { label: "TAFEL", x: 115, y: 20, w: 605, h: 105, rot: 0 },
           desk: { label: "PULT", x: 60, y: 150, w: 225, h: 115, rot: 0 },
-          single: { label: "Tisch", x: 90, y: 310, w: 180, h: 145, rot: 0, seats: [null] },
-          double: { label: "Tisch", x: 60, y: 310, w: 300, h: 165, rot: 0, seats: [null, null] },
-          quad: { label: "Vierertisch", x: 60, y: 300, w: 340, h: 230, rot: 0, seats: [null, null, null, null] }
+          single: { label: `Tisch ${tableIdx}`, x: 90, y: 310, w: 180, h: 145, rot: 0, seats: [null] },
+          double: { label: `Tisch ${tableIdx}`, x: 60, y: 310, w: 300, h: 165, rot: 0, seats: [null, null] },
+          quad: { label: `Tisch ${tableIdx}`, x: 60, y: 300, w: 340, h: 230, rot: 0, seats: [null, null, null, null] }
         }[kind];
+        if (!spec) return;
         if (spec.seats) {
           const currentSeats = getSeats().length;
           if (currentSeats + spec.seats.length > 40) {
@@ -941,14 +948,12 @@
         let lastTap = 0, lastX = 0, lastY = 0;
         el.addEventListener("pointerup", e => {
           if (e.pointerType !== "touch") return;
-          if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
           const now = Date.now();
-          if (now - lastTap < 340 && Math.hypot(e.clientX - lastX, e.clientY - lastY) < 24) {
+          if (now - lastTap < 360 && Math.hypot(e.clientX - lastX, e.clientY - lastY) < 32) {
             lastTap = 0; e.preventDefault(); e.stopPropagation(); onDelete();
           } else { lastTap = now; lastX = e.clientX; lastY = e.clientY; }
         });
         el.addEventListener("dblclick", e => {
-          if (e.target.classList.contains("seat") || e.target.closest(".seat")) return;
           e.preventDefault(); e.stopPropagation(); onDelete();
         });
       }
@@ -970,7 +975,10 @@
       function renderRoom() {
         room.innerHTML = "";
         const seats = getSeats();
+        const tableCount = state.items.filter(x => x.seats).length;
         $("stats").textContent = `${seats.length} Plätze · ${state.students.length} SuS`;
+        if ($("roomTableCount")) $("roomTableCount").textContent = `${tableCount} Tische`;
+        if ($("addElement")) $("addElement").textContent = `+ Hinzufügen (${tableCount})`;
         room.classList.toggle("dense", seats.length > 12 && seats.length <= 20);
         room.classList.toggle("ultra-dense", seats.length >= 21 && seats.length < 28);
         room.classList.toggle("super-dense", seats.length >= 28 && seats.length < 35);
@@ -1141,13 +1149,12 @@
       }
 
       function setMobileTab(tab) {
-        $("app").dataset.tab = tab;
-        $("tabRoom").classList.toggle("active", tab === "room");
-        $("tabSetup").classList.toggle("active", tab === "setup");
-        $("sheetBackdrop").classList.toggle("open", window.innerWidth <= 920 && tab === "setup");
+        const nextTab = (tab === "setup" && $("app").dataset.tab === "setup") ? "room" : tab;
+        $("app").dataset.tab = nextTab;
+        $("tabSetup").classList.toggle("active", nextTab === "setup");
+        $("sheetBackdrop").classList.toggle("open", window.innerWidth <= 920 && nextTab === "setup");
         applyRoomScale();
       }
-      $("tabRoom").onclick = () => setMobileTab("room");
       $("tabSetup").onclick = () => setMobileTab("setup");
       $("sheetBackdrop").onclick = () => setMobileTab("room");
 
@@ -1196,10 +1203,74 @@
       };
 
       $("btnSolve").onclick = solve;
-      $("btnPrint").onclick = () => {
+      function renderRoomToCanvas(mimeType = "image/png", quality = 0.92) {
+        const svgMarkup = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="${ROOM_W}" height="${ROOM_H}">
+            <foreignObject width="100%" height="100%">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="width:${ROOM_W}px;height:${ROOM_H}px;background:#fff;position:relative;font-family:system-ui,sans-serif;border:2px solid #475569;box-sizing:border-box;">
+                ${state.items.map(it => {
+                  const bg = it.kind === "board" ? "#1e3a2f;color:#ecfdf5;font-weight:800;font-size:28px;" :
+                    (it.kind === "desk" ? "#fef3c7;color:#78350f;border:3px solid #b45309;font-weight:800;font-size:22px;" :
+                    "#fff;border:3px solid #334155;");
+                  const inner = it.seats
+                    ? `<div style="display:flex;gap:6px;width:100%;height:100%;padding:6px;box-sizing:border-box;">${it.seats.map((s,i)=>`<div style="flex:1;border:2px solid #60a5fa;background:#eff6ff;color:#1e3a8a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;text-align:center;">${s || `Platz ${i+1}`}</div>`).join("")}</div>`
+                    : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${it.label || ""}</div>`;
+                  return `<div style="position:absolute;left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;border-radius:9px;overflow:hidden;${bg}">${inner}</div>`;
+                }).join("")}
+              </div>
+            </foreignObject>
+          </svg>`;
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          const blob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = ROOM_W; canvas.height = ROOM_H;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL(mimeType, quality));
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Export fehlgeschlagen.")); };
+          img.src = url;
+        });
+      }
+      function downloadDataUrl(dataUrl, filename) {
+        const a = document.createElement("a");
+        a.href = dataUrl; a.download = filename; a.click();
+      }
+      const triggerPrint = () => {
         saveCurrentClass();
         $("printHeader").textContent = `${state.className || "Sitzplan-Studio"} · ${new Date().toLocaleDateString("de-DE")}`;
         window.print();
+      };
+      $("brandLogo").onclick = () => location.reload();
+      $("btnPrint").onclick = triggerPrint;
+      $("btnExportPdf").onclick = triggerPrint;
+      $("btnExportPng").onclick = async () => {
+        try {
+          const url = await renderRoomToCanvas("image/png");
+          downloadDataUrl(url, (state.className || "sitzplan").toLowerCase().replace(/[^a-z0-9äöüß]+/gi, "-") + ".png");
+          setStatus("PNG exportiert.", "ok");
+        } catch { triggerPrint(); }
+      };
+      $("btnExportJpg").onclick = async () => {
+        try {
+          const url = await renderRoomToCanvas("image/jpeg", 0.92);
+          downloadDataUrl(url, (state.className || "sitzplan").toLowerCase().replace(/[^a-z0-9äöüß]+/gi, "-") + ".jpg");
+          setStatus("JPG exportiert.", "ok");
+        } catch { triggerPrint(); }
+      };
+      $("btnExportSvg").onclick = () => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${ROOM_W}" height="${ROOM_H}"><rect width="100%" height="100%" fill="#ffffff" stroke="#475569" stroke-width="4"/>${state.items.map(it=>`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="9" fill="${it.kind==="board"?"#1e3a2f":(it.kind==="desk"?"#fef3c7":"#ffffff")}" stroke="#334155" stroke-width="3"/><text x="${it.x+it.w/2}" y="${it.y+it.h/2}" dominant-baseline="middle" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" fill="${it.kind==="board"?"#ecfdf5":"#0f172a"}">${(it.seats?it.seats.filter(Boolean).join(" / "):it.label)||""}</text>`).join("")}</svg>`;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+        a.download = (state.className || "sitzplan").toLowerCase().replace(/[^a-z0-9äöüß]+/gi, "-") + ".svg";
+        a.click();
+        setStatus("SVG exportiert.", "ok");
       };
       $("btnMenu").onclick = e => { e.stopPropagation(); $("menu").classList.toggle("open"); };
       window.addEventListener("click", () => $("menu").classList.remove("open"));
@@ -1259,8 +1330,6 @@
         renderRoom(); saveCurrentClass();
         setStatus(`${label} am Rand hinzugefügt.`, "ok");
       }
-      $("btnAddWindow").onclick = () => addWallTag("FENSTER", "left");
-      $("btnAddDoor").onclick = () => addWallTag("TÜR", "right");
       $("addElement").onclick = () => addItem($("elKind").value);
       const rotateSelected = () => {
         const it = state.items.find(x => x.id === state.selectedId); if (!it) return;
@@ -1400,7 +1469,28 @@
 
       const stageScrollEl = document.querySelector(".stage-scroll");
       if (stageScrollEl) {
-        stageScrollEl.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+        let pinchStartDist = 0, pinchStartZoom = 1;
+        stageScrollEl.addEventListener("touchstart", e => {
+          if (e.touches && e.touches.length === 2) {
+            pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            pinchStartZoom = state.fitMode ? getCurrentScale() : state.zoom;
+          }
+        }, { passive: true });
+        stageScrollEl.addEventListener("touchmove", e => {
+          if (e.touches && e.touches.length === 2 && pinchStartDist > 0) {
+            e.preventDefault();
+            const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            state.fitMode = false;
+            state.zoom = Math.max(0.22, Math.min(2.2, +(pinchStartZoom * (d / pinchStartDist)).toFixed(2)));
+            $("btnFit").classList.remove("active-toggle");
+            applyRoomScale();
+          } else if (e.touches && e.touches.length > 1) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+        stageScrollEl.addEventListener("touchend", e => {
+          if (!e.touches || e.touches.length < 2) pinchStartDist = 0;
+        });
         stageScrollEl.addEventListener("gesturestart", e => e.preventDefault());
         stageScrollEl.addEventListener("gesturechange", e => e.preventDefault());
       }
