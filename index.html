@@ -665,12 +665,85 @@
         scaler.style.height = `${scaledH}px`;
       }
 
+      function updateAddElementLabel() {
+        const btn = $("addElement");
+        const sel = $("elKind");
+        if (!btn || !sel) return;
+        const kind = sel.value;
+        if (kind === "desk") {
+          const count = state.items.filter(x => x.kind === "desk").length;
+          btn.textContent = `+ Hinzufügen (${count} ${count === 1 ? "Pult" : "Pulte"})`;
+        } else if (kind === "board") {
+          const count = state.items.filter(x => x.kind === "board").length;
+          btn.textContent = `+ Hinzufügen (${count} ${count === 1 ? "Tafel" : "Tafeln"})`;
+        } else if (kind === "window") {
+          const count = state.walls.filter(w => w.label.toUpperCase().includes("FENSTER")).length;
+          btn.textContent = `+ Hinzufügen (${count} Fenster)`;
+        } else if (kind === "door") {
+          const count = state.walls.filter(w => w.label.toUpperCase().includes("TÜR") || w.label.toUpperCase().includes("TUER")).length;
+          btn.textContent = `+ Hinzufügen (${count} ${count === 1 ? "Tür" : "Türen"})`;
+        } else {
+          const seats = getSeats().length;
+          btn.textContent = `+ Hinzufügen (${seats} ${seats === 1 ? "Sitzplatz" : "Sitzplätze"})`;
+        }
+      }
+
+      function rectsOverlap(a, b, pad = 12) {
+        return !(
+          a.x + a.w + pad <= b.x ||
+          b.x + b.w + pad <= a.x ||
+          a.y + a.h + pad <= b.y ||
+          b.y + b.h + pad <= a.y
+        );
+      }
+
+      function overlapArea(a, b) {
+        const ox = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+        const oy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+        return ox * oy;
+      }
+
+      function findFreeSpot(w, h, prefX = 60, prefY = 260, minY = 20) {
+        const maxX = Math.max(minY, ROOM_W - w - 20);
+        const maxY = Math.max(minY, ROOM_H - h - 20);
+        const step = GRID;
+        let bestFree = null;
+        let bestFreeDist = Infinity;
+        let bestFallback = null;
+        let bestFallbackScore = Infinity;
+
+        for (let y = minY; y <= maxY; y += step) {
+          for (let x = 20; x <= maxX; x += step) {
+            const cand = { x, y, w, h };
+            let blocked = false;
+            let area = 0;
+            for (const it of state.items) {
+              if (rectsOverlap(cand, it, 12)) blocked = true;
+              area += overlapArea(cand, it);
+            }
+            const dist = Math.hypot(x - prefX, y - prefY);
+            if (!blocked) {
+              if (dist < bestFreeDist) {
+                bestFreeDist = dist;
+                bestFree = { x, y };
+              }
+            }
+            const score = area * 100000 + dist;
+            if (score < bestFallbackScore) {
+              bestFallbackScore = score;
+              bestFallback = { x, y };
+            }
+          }
+        }
+        return bestFree || bestFallback || { x: clamp(prefX, w, ROOM_W), y: clamp(prefY, h, ROOM_H) };
+      }
+
       function addItem(kind) {
         if (kind === "window") { addWallTag("FENSTER", "left"); return; }
         if (kind === "door") { addWallTag("TÜR", "right"); return; }
         const tableIdx = state.items.filter(x => x.seats).length + 1;
         const spec = {
-          board: { label: "TAFEL", x: 115, y: 20, w: 605, h: 105, rot: 0 },
+          board: { label: "TAFEL", x: 115, y: 20, w: Math.min(605, ROOM_W - 60), h: 105, rot: 0 },
           desk: { label: "PULT", x: 60, y: 150, w: 225, h: 115, rot: 0 },
           single: { label: `Tisch ${tableIdx}`, x: 90, y: 310, w: 180, h: 145, rot: 0, seats: [null] },
           double: { label: `Tisch ${tableIdx}`, x: 60, y: 310, w: 300, h: 165, rot: 0, seats: [null, null] },
@@ -684,8 +757,9 @@
             return;
           }
         }
+        const spot = findFreeSpot(spec.w, spec.h, spec.x, spec.y, kind === "board" ? 16 : 20);
         const id = "i_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        const newItem = { id, kind, ...spec, seats: spec.seats ? [...spec.seats] : undefined };
+        const newItem = { id, kind, ...spec, x: spot.x, y: spot.y, seats: spec.seats ? [...spec.seats] : undefined };
         state.items.push(newItem);
         // Automatisch kompakt anordnen/verkleinern, sobald mehr als 12 Plätze im Raum sind
         const totalSeats = getSeats().length;
@@ -1006,7 +1080,7 @@
         const tableCount = state.items.filter(x => x.seats).length;
         $("stats").textContent = `${seats.length} Plätze · ${state.students.length} SuS`;
         if ($("roomTableCount")) $("roomTableCount").textContent = `${tableCount} Tische`;
-        if ($("addElement")) $("addElement").textContent = `+ Hinzufügen (${tableCount})`;
+        updateAddElementLabel();
         room.classList.toggle("dense", seats.length > 12 && seats.length <= 20);
         room.classList.toggle("ultra-dense", seats.length >= 21 && seats.length < 28);
         room.classList.toggle("super-dense", seats.length >= 28 && seats.length < 35);
@@ -1373,12 +1447,27 @@
 
       function addWallTag(label, side = "top") {
         const id = "w_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
-        const sameSide = state.walls.filter(w => w.side === side).length;
-        const pos = clamp01(0.25 + ((sameSide * 0.22) % 0.55));
-        state.walls.push({ id, label, side, pos });
+        const sidesOrder = [side, "top", "bottom", "left", "right"];
+        let chosenSide = side;
+        let chosenPos = 0.5;
+        let found = false;
+        for (const s of sidesOrder) {
+          const existing = state.walls.filter(w => w.side === s).map(w => w.pos);
+          for (const candidate of [0.5, 0.28, 0.72, 0.18, 0.82]) {
+            if (existing.every(p => Math.abs(p - candidate) >= 0.18)) {
+              chosenSide = s;
+              chosenPos = clamp01(candidate);
+              found = true;
+              break;
+            }
+          }
+          if (found) break;
+        }
+        state.walls.push({ id, label, side: chosenSide, pos: chosenPos });
         renderRoom(); saveCurrentClass();
-        setStatus(`${label} am Rand hinzugefügt.`, "ok");
+        setStatus(`${label} an freier Randstelle hinzugefügt.`, "ok");
       }
+      $("elKind").onchange = () => updateAddElementLabel();
       $("addElement").onclick = () => addItem($("elKind").value);
       const rotateSelected = () => {
         const it = state.items.find(x => x.id === state.selectedId); if (!it) return;
