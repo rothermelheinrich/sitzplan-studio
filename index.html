@@ -686,10 +686,11 @@
         const scale = getCurrentScale();
         const scaledW = ROOM_W * scale;
         const scaledH = ROOM_H * scale;
+        let allowPan = false;
         if (scroll) {
           const canScrollX = scaledW > scroll.clientWidth - 24;
           const canScrollY = scaledH > scroll.clientHeight - 24;
-          const allowPan = !state.fitMode && (canScrollX || canScrollY || scale > fit * 1.01);
+          allowPan = !state.fitMode && (canScrollX || canScrollY || scale > fit * 1.01);
           scroll.style.touchAction = allowPan ? "pan-x pan-y" : "none";
           scroll.style.overflow = allowPan ? "auto" : "hidden";
           scroll.style.alignItems = "center";
@@ -697,11 +698,23 @@
         }
         room.style.width = ROOM_W + "px";
         room.style.height = ROOM_H + "px";
-        scaler.style.transformOrigin = "center center";
-        scaler.style.transform = `scale(${scale})`;
-        scaler.style.margin = "auto";
         scaler.style.width = `${ROOM_W}px`;
         scaler.style.height = `${ROOM_H}px`;
+        if (allowPan) {
+          scaler.style.position = "relative";
+          scaler.style.left = "0";
+          scaler.style.top = "0";
+          scaler.style.transformOrigin = "top left";
+          scaler.style.transform = `scale(${scale})`;
+          scaler.style.margin = "0";
+        } else {
+          scaler.style.position = "absolute";
+          scaler.style.left = "50%";
+          scaler.style.top = "50%";
+          scaler.style.transformOrigin = "center center";
+          scaler.style.transform = `translate(-50%, -50%) scale(${scale})`;
+          scaler.style.margin = "0";
+        }
         state._lastScale = scale;
       }
 
