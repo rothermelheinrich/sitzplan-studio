@@ -614,15 +614,21 @@
         const pct = (w.pos * 100).toFixed(2) + "%";
         el.style.left = el.style.right = el.style.top = el.style.bottom = "auto";
         if (w.side === "top") {
-          el.style.top = "0px"; el.style.left = pct; el.style.transform = "translate(-50%, -100%)";
+          el.style.top = "0px"; el.style.left = pct;
+          el.style.transformOrigin = "center center";
+          el.style.transform = "translate(-50%, -50%)";
         } else if (w.side === "bottom") {
-          el.style.bottom = "0px"; el.style.left = pct; el.style.transform = "translate(-50%, 100%)";
+          el.style.bottom = "0px"; el.style.left = pct;
+          el.style.transformOrigin = "center center";
+          el.style.transform = "translate(-50%, 50%)";
         } else if (w.side === "left") {
-          el.style.left = "0px"; el.style.top = pct; el.style.transform = "translate(-100%, -50%) rotate(-90deg)";
-          el.style.transformOrigin = "right center";
+          el.style.left = "0px"; el.style.top = pct;
+          el.style.transformOrigin = "center center";
+          el.style.transform = "translate(-50%, -50%) rotate(-90deg)";
         } else {
-          el.style.right = "0px"; el.style.top = pct; el.style.transform = "translate(100%, -50%) rotate(90deg)";
-          el.style.transformOrigin = "left center";
+          el.style.right = "0px"; el.style.top = pct;
+          el.style.transformOrigin = "center center";
+          el.style.transform = "translate(50%, -50%) rotate(90deg)";
         }
       }
 
