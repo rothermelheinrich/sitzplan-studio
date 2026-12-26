@@ -315,7 +315,7 @@
     <div class="header-row-2">
       <div class="class-controls">
         <select id="classPicker" class="class-select" aria-label="Gespeicherte Klasse wählen"></select>
-        <input id="className" class="class-input" value="" placeholder="Klasse eintragen" aria-label="Klasse eintragen" />
+        <input id="className" class="class-input" value="" placeholder="Neue Klasse erstellen" aria-label="Neue Klasse erstellen" />
         <button id="btnNewClassInline" type="button">+ Neu</button>
       </div>
       <div class="bar-actions">
@@ -385,13 +385,13 @@
           <div class="row">
             <select id="ruleA" aria-label="Schüler A"></select>
             <select id="ruleKind" aria-label="Regelart">
-              <option value="not_close">nicht nah (neben/gegenüber)</option>
-              <option value="pair_with">Lernpartner neben</option>
-              <option value="front">vorne sitzen</option>
-              <option value="back">hinten sitzen</option>
-              <option value="solo">Einzelplatz</option>
-              <option value="away_door">weg von Tür</option>
-              <option value="away_window">weg vom Fenster</option>
+              <option value="not_close">nicht neben/gegenüber</option>
+              <option value="pair_with">lernt mit</option>
+              <option value="front">sitzt vorne</option>
+              <option value="back">sitzt hinten</option>
+              <option value="solo">sitzt allein</option>
+              <option value="away_door">nicht an der Tür</option>
+              <option value="away_window">nicht am Fenster</option>
             </select>
             <select id="ruleB" aria-label="Schüler B"></select>
             <button id="btnAddRule" type="button">+</button>
@@ -519,7 +519,7 @@
 
       function saveCurrentClass() {
         const store = loadClassesStore();
-        const name = $("className").value.trim() || "Unbenannte Klasse";
+        const name = $("className").value.trim() || "Neue Klasse erstellen";
         state.className = name;
         store[state.classId] = {
           id: state.classId, name, students: state.students, rules: state.rules,
@@ -1032,10 +1032,10 @@
         if ($("countRules")) $("countRules").textContent = String(state.rules.length);
         const box = $("rules"); box.innerHTML = "";
         const labels = {
-          not_close: "nicht nah (neben/gegenüber)", not_next: "nicht nah (neben/gegenüber)",
-          not_opposite: "nicht nah (neben/gegenüber)", pair_with: "Lernpartner neben",
-          front: "vorne sitzen", back: "hinten sitzen", solo: "Einzelplatz",
-          away_door: "weg von Tür", away_window: "weg vom Fenster"
+          not_close: "nicht neben/gegenüber", not_next: "nicht neben/gegenüber",
+          not_opposite: "nicht neben/gegenüber", pair_with: "lernt mit",
+          front: "sitzt vorne", back: "sitzt hinten", solo: "sitzt allein",
+          away_door: "nicht an der Tür", away_window: "nicht am Fenster"
         };
         for (const r of state.rules) {
           const row = document.createElement("div"); row.className = "rule-item";
