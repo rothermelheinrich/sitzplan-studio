@@ -241,7 +241,7 @@
       .class-controls { flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; }
       .offline-pill, #btnNewClassInline, .meta { display: none; }
       #btnFit { display: inline-flex; align-items: center; }
-      .class-input { display: inline-block; flex: 1 1 56px; width: auto; min-width: 52px; max-width: 92px; min-height: 28px; padding: 2px 6px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+      .class-input { display: inline-block; flex: 1 1 56px; width: auto; min-width: 52px; max-width: 92px; min-height: 28px; padding: 2px 6px; font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
       .header-row-2 { width: 100%; max-width: 100%; min-width: 0; }
       .bar-actions { flex-shrink: 0; gap: 4px; }
       .menu {
@@ -257,7 +257,7 @@
       }
       .menu button { white-space: normal; line-height: 1.25; }
       .title-group h1 { font-size: 0.95rem; }
-      .class-select { flex: 0 1 92px; min-width: 0; max-width: 105px; font-size: 13px; padding: 2px 5px; min-height: 28px; }
+      .class-select { flex: 0 1 92px; min-width: 0; max-width: 105px; font-size: 16px; padding: 2px 5px; min-height: 28px; }
       .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
       .app {
         position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: none;
@@ -305,10 +305,10 @@
       .el.desk { font-size: 1.45rem; }
       .wall-tag { font-size: 1.15rem; padding: 5px 12px; }
     }
-  </style>
+</style>
 </head>
 <body>
-  <header>
+<header>
     <div class="title-group">
       <h1 id="brandLogo" title="Seite neu laden" style="cursor:pointer;">Sitzplan-Studio</h1>
       <span class="offline-pill">100 % Offline</span>
@@ -686,30 +686,22 @@
         const scale = getCurrentScale();
         const scaledW = ROOM_W * scale;
         const scaledH = ROOM_H * scale;
-        const prevScrollLeft = scroll ? scroll.scrollLeft : 0;
-        const prevScrollTop = scroll ? scroll.scrollTop : 0;
-        const prevScale = state._lastScale || scale;
         if (scroll) {
           const canScrollX = scaledW > scroll.clientWidth - 24;
           const canScrollY = scaledH > scroll.clientHeight - 24;
           const allowPan = !state.fitMode && (canScrollX || canScrollY || scale > fit * 1.01);
           scroll.style.touchAction = allowPan ? "pan-x pan-y" : "none";
           scroll.style.overflow = allowPan ? "auto" : "hidden";
-          scroll.style.alignItems = canScrollY ? "flex-start" : "center";
-          scroll.style.justifyContent = canScrollX ? "flex-start" : "center";
+          scroll.style.alignItems = "center";
+          scroll.style.justifyContent = "center";
         }
         room.style.width = ROOM_W + "px";
         room.style.height = ROOM_H + "px";
-        scaler.style.transformOrigin = "top left";
+        scaler.style.transformOrigin = "center center";
         scaler.style.transform = `scale(${scale})`;
-        scaler.style.margin = "0";
-        scaler.style.width = `${scaledW}px`;
-        scaler.style.height = `${scaledH}px`;
-        if (scroll && anchor && prevScale > 0) {
-          const ratio = scale / prevScale;
-          scroll.scrollLeft = Math.max(0, (prevScrollLeft + anchor.x) * ratio - anchor.x);
-          scroll.scrollTop = Math.max(0, (prevScrollTop + anchor.y) * ratio - anchor.y);
-        }
+        scaler.style.margin = "auto";
+        scaler.style.width = `${ROOM_W}px`;
+        scaler.style.height = `${ROOM_H}px`;
         state._lastScale = scale;
       }
 
@@ -1460,7 +1452,7 @@
 
       $("btnResetSw").onclick = async () => {
         try {
-          if ("serviceWorker" in navigator) {
+            if ("serviceWorker" in navigator) {
             const regs = await navigator.serviceWorker.getRegistrations();
             await Promise.all(regs.map(r => r.unregister()));
           }
