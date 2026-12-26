@@ -517,10 +517,23 @@
         try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; }
       }
 
-      function saveCurrentClass() {
+      function saveCurrentClass(options = {}) {
+        const { persistDraft = false } = options;
         const store = loadClassesStore();
-        const name = $("className").value.trim() || "Neue Klasse erstellen";
-        state.className = name;
+        const rawName = $("className").value.trim();
+        const hasContent =
+          rawName.length > 0 ||
+          (state.students && state.students.length > 0) ||
+          (state.rules && state.rules.length > 0);
+
+        if (!rawName && !persistDraft && !hasContent) {
+          state.className = "";
+          renderClassPicker(store);
+          return;
+        }
+
+        const name = rawName || "Neue Klasse erstellen";
+        state.className = rawName;
         store[state.classId] = {
           id: state.classId, name, students: state.students, rules: state.rules,
           walls: state.walls, items: state.items, updatedAt: Date.now()
@@ -529,21 +542,41 @@
         renderClassPicker(store);
       }
 
+      const NEW_CLASS_OPTION_VALUE = "__new_class__";
+
       function renderClassPicker(store = loadClassesStore()) {
         const picker = $("classPicker");
         const entries = Object.values(store).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         picker.innerHTML = "";
+
+        const newOpt = document.createElement("option");
+        newOpt.value = NEW_CLASS_OPTION_VALUE;
+        newOpt.textContent = "+ Neue Klasse erstellen";
+        picker.appendChild(newOpt);
+
         if (!entries.length) {
           const opt = document.createElement("option");
-          opt.value = state.classId; opt.textContent = "Aktuelle Klasse";
-          picker.appendChild(opt); return;
+          opt.value = state.classId;
+          opt.textContent = "Neue Klasse erstellen (0)";
+          opt.selected = true;
+          picker.appendChild(opt);
+          return;
         }
+
+        let hasActiveInStore = false;
         for (const cls of entries) {
           const opt = document.createElement("option");
           opt.value = cls.id;
           opt.textContent = `${cls.name} (${(cls.students || []).length})`;
-          if (cls.id === state.classId) opt.selected = true;
+          if (cls.id === state.classId) {
+            opt.selected = true;
+            hasActiveInStore = true;
+          }
           picker.appendChild(opt);
+        }
+
+        if (!hasActiveInStore) {
+          newOpt.selected = true;
         }
       }
 
@@ -561,14 +594,16 @@
 
       function createNewClass() {
         saveCurrentClass();
-        applyClassRecord({ id: "cls_" + Date.now(), name: "", students: [], rules: [], walls: defaultWalls(), items: defaultItems() });
-        saveCurrentClass();
+        const newId = "cls_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        applyClassRecord({ id: newId, name: "", students: [], rules: [], walls: defaultWalls(), items: defaultItems() });
+        renderClassPicker();
         const inp = $("className");
         if (inp) {
           inp.value = "";
           inp.focus();
           if (typeof inp.select === "function") inp.select();
         }
+        setStatus("Neue Klasse bereit – Namen eingeben zum Speichern.", "ok");
       }
 
       function applyWallPosition(el, w) {
@@ -1310,10 +1345,21 @@
       window.addEventListener("orientationchange", () => setTimeout(() => applyRoomScale(), 120));
 
       $("classPicker").onchange = e => {
+        if (e.target.value === NEW_CLASS_OPTION_VALUE) {
+          createNewClass();
+          return;
+        }
         const chosen = loadClassesStore()[e.target.value];
         if (chosen) applyClassRecord(chosen);
       };
-      $("className").oninput = () => saveCurrentClass();
+      $("className").oninput = () => {
+        const trimmed = $("className").value.trim();
+        if (trimmed) {
+          saveCurrentClass();
+        } else {
+          renderClassPicker();
+        }
+      };
       $("btnNewClassInline").onclick = createNewClass;
       $("btnNewClass").onclick = createNewClass;
       $("btnDeleteClass").onclick = () => {
@@ -1639,7 +1685,8 @@
       }
 
       const initialStore = loadClassesStore();
-      const firstCls = Object.values(initialStore).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+      const entries = Object.values(initialStore).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      const firstCls = entries.find(c => c.name && c.name !== "Neue Klasse erstellen") || entries[0];
       if (firstCls) applyClassRecord(firstCls);
       else { renderStudents(); renderRules(); renderRoom(); syncLabel(); renderClassPicker(initialStore); }
       requestAnimationFrame(() => { applyRoomScale(); renderRoom(); });
