@@ -241,7 +241,9 @@
       .class-controls { flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; }
       .offline-pill, #btnNewClassInline, .meta { display: none; }
       #btnFit { display: inline-flex; align-items: center; }
-      .class-input { display: inline-block; flex: 1 1 68px; width: auto; min-width: 60px; max-width: 110px; min-height: 28px; padding: 2px 6px; font-size: 13px; }
+      .class-input { display: inline-block; flex: 1 1 56px; width: auto; min-width: 52px; max-width: 92px; min-height: 28px; padding: 2px 6px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+      .header-row-2 { width: 100%; max-width: 100%; min-width: 0; }
+      .bar-actions { flex-shrink: 0; gap: 4px; }
       .menu {
         position: fixed;
         top: calc(44px + env(safe-area-inset-top));
@@ -386,7 +388,7 @@
             <select id="ruleA" aria-label="Schüler A"></select>
             <select id="ruleKind" aria-label="Regelart">
               <option value="not_close">nicht neben/gegenüber</option>
-              <option value="pair_with">lernt mit</option>
+              <option value="pair_with">sitzt neben</option>
               <option value="front">sitzt vorne</option>
               <option value="back">sitzt hinten</option>
               <option value="solo">sitzt allein</option>
@@ -675,7 +677,7 @@
           }
         }
       }
-      function applyRoomScale() {
+      function applyRoomScale(anchor = null) {
         syncRoomDimensions();
         const scaler = $("roomScaler");
         const scroll = document.querySelector(".stage-scroll");
@@ -684,12 +686,17 @@
         const scale = getCurrentScale();
         const scaledW = ROOM_W * scale;
         const scaledH = ROOM_H * scale;
+        const prevScrollLeft = scroll ? scroll.scrollLeft : 0;
+        const prevScrollTop = scroll ? scroll.scrollTop : 0;
+        const prevScale = state._lastScale || scale;
         if (scroll) {
-          const allowPan = !state.fitMode && scale > fit * 1.01;
+          const canScrollX = scaledW > scroll.clientWidth - 24;
+          const canScrollY = scaledH > scroll.clientHeight - 24;
+          const allowPan = !state.fitMode && (canScrollX || canScrollY || scale > fit * 1.01);
           scroll.style.touchAction = allowPan ? "pan-x pan-y" : "none";
           scroll.style.overflow = allowPan ? "auto" : "hidden";
-          scroll.style.alignItems = scaledW > availW ? "flex-start" : "center";
-          scroll.style.justifyContent = scaledH > availH && scaledW <= availW ? "center" : (scaledW > availW ? "flex-start" : "center");
+          scroll.style.alignItems = canScrollY ? "flex-start" : "center";
+          scroll.style.justifyContent = canScrollX ? "flex-start" : "center";
         }
         room.style.width = ROOM_W + "px";
         room.style.height = ROOM_H + "px";
@@ -698,6 +705,12 @@
         scaler.style.margin = "0";
         scaler.style.width = `${scaledW}px`;
         scaler.style.height = `${scaledH}px`;
+        if (scroll && anchor && prevScale > 0) {
+          const ratio = scale / prevScale;
+          scroll.scrollLeft = Math.max(0, (prevScrollLeft + anchor.x) * ratio - anchor.x);
+          scroll.scrollTop = Math.max(0, (prevScrollTop + anchor.y) * ratio - anchor.y);
+        }
+        state._lastScale = scale;
       }
 
       function updateAddElementLabel() {
@@ -1068,7 +1081,7 @@
         const box = $("rules"); box.innerHTML = "";
         const labels = {
           not_close: "nicht neben/gegenüber", not_next: "nicht neben/gegenüber",
-          not_opposite: "nicht neben/gegenüber", pair_with: "lernt mit",
+          not_opposite: "nicht neben/gegenüber", pair_with: "sitzt neben",
           front: "sitzt vorne", back: "sitzt hinten", solo: "sitzt allein",
           away_door: "nicht an der Tür", away_window: "nicht am Fenster"
         };
@@ -1654,27 +1667,34 @@
 
       const stageScrollEl = document.querySelector(".stage-scroll");
       if (stageScrollEl) {
-        let pinchStartDist = 0, pinchStartZoom = 1;
+        let pinchStartDist = 0, pinchStartZoom = 1, pinchAnchor = null;
         stageScrollEl.addEventListener("touchstart", e => {
           if (e.touches && e.touches.length === 2) {
             pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
             pinchStartZoom = state.fitMode ? getCurrentScale() : state.zoom;
+            const rect = stageScrollEl.getBoundingClientRect();
+            const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+            const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+            pinchAnchor = { x: midX, y: midY };
           }
         }, { passive: true });
         stageScrollEl.addEventListener("touchmove", e => {
           if (e.touches && e.touches.length === 2 && pinchStartDist > 0) {
             e.preventDefault();
             const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            const rect = stageScrollEl.getBoundingClientRect();
+            const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+            const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
             state.fitMode = false;
             state.zoom = Math.max(0.22, Math.min(2.2, +(pinchStartZoom * (d / pinchStartDist)).toFixed(2)));
             $("btnFit").classList.remove("active-toggle");
-            applyRoomScale();
+            applyRoomScale({ x: midX, y: midY });
           } else if (e.touches && e.touches.length > 1) {
             e.preventDefault();
           }
         }, { passive: false });
         stageScrollEl.addEventListener("touchend", e => {
-          if (!e.touches || e.touches.length < 2) pinchStartDist = 0;
+          if (!e.touches || e.touches.length < 2) { pinchStartDist = 0; pinchAnchor = null; }
         });
         stageScrollEl.addEventListener("gesturestart", e => e.preventDefault());
         stageScrollEl.addEventListener("gesturechange", e => e.preventDefault());
