@@ -82,6 +82,7 @@
       .class-input, .class-select { font-size: 16px; }
     }
     button { cursor: pointer; font-weight: 600; font-size: 0.88rem; min-height: 38px; }
+    #btnUndo, #btnRedo { min-width: 36px; padding: 6px 8px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
     button:hover:not(:disabled) { background: #e2e8f0; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.active-toggle { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
@@ -270,7 +271,8 @@
       .menu button { white-space: normal; line-height: 1.25; }
       .brand-mark { width: 28px; height: 28px; flex-basis: 28px; } .brand-wordmark { font-size: 0.95rem; }
       .class-select { flex: 0 1 92px; min-width: 0; max-width: 105px; font-size: 16px; padding: 2px 5px; min-height: 28px; }
-      .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
+      .bar-actions button { min-height: 30px; padding: 3px 7px; font-size: 0.78rem; white-space: nowrap; }
+      #btnUndo, #btnRedo { min-width: 32px; padding: 3px 5px; }
       .app {
         position: relative; flex: 1 1 auto; min-height: 0; width: 100%; max-width: none;
         padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden;
@@ -343,6 +345,7 @@
         <button id="btnNewClassInline" type="button">+ Neu</button>
       </div>
       <div class="bar-actions">
+        <button id="btnUndo" type="button" disabled title="Rückgängig (Strg/Cmd+Z)" aria-label="Rückgängig"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="btnRedo" type="button" disabled title="Wiederholen (Strg/Cmd+Shift+Z)" aria-label="Wiederholen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
         <button id="btnSolve" class="primary">Berechnen</button>
         <button id="btnMenu">Datei ▾</button>
       <div id="menu" class="menu">
@@ -618,6 +621,85 @@
         renderStudents(); renderRules(); renderRoom(); syncLabel(); renderClassPicker();
       }
 
+      const undoStack = [];
+      const redoStack = [];
+      const MAX_UNDO = 30;
+      let isRestoringUndo = false;
+
+      function cloneRoomSnapshot() {
+        return {
+          students: JSON.parse(JSON.stringify(state.students || [])),
+          rules: JSON.parse(JSON.stringify(state.rules || [])),
+          walls: JSON.parse(JSON.stringify(state.walls || [])),
+          items: JSON.parse(JSON.stringify(state.items || [])),
+          className: state.className || ""
+        };
+      }
+
+      function syncRedoButton() {
+        const btn = $("btnRedo");
+        if (btn) btn.disabled = redoStack.length === 0;
+      }
+
+      function syncUndoButton() {
+        const btn = $("btnUndo");
+        if (btn) btn.disabled = undoStack.length === 0;
+        syncRedoButton();
+      }
+
+      function pushUndoSnapshot() {
+        if (isRestoringUndo) return;
+        const snapObj = cloneRoomSnapshot();
+        const serialized = JSON.stringify(snapObj);
+        if (undoStack.length && undoStack[undoStack.length - 1].serialized === serialized) return;
+        undoStack.push({ snap: snapObj, serialized });
+        if (undoStack.length > MAX_UNDO) undoStack.shift();
+        redoStack.length = 0;
+        syncUndoButton();
+      }
+
+      function applyHistoryEntry(entry, statusMsg) {
+        isRestoringUndo = true;
+        try {
+          state.students = JSON.parse(JSON.stringify(entry.snap.students));
+          state.rules = JSON.parse(JSON.stringify(entry.snap.rules));
+          state.walls = JSON.parse(JSON.stringify(entry.snap.walls));
+          state.items = JSON.parse(JSON.stringify(entry.snap.items));
+          state.className = entry.snap.className || "";
+          $("className").value = state.className;
+          state.selectedId = null;
+          state.selectedWallId = null;
+          state.swap = null;
+          renderStudents();
+          renderRules();
+          renderRoom();
+          syncLabel();
+          saveCurrentClass();
+          setStatus(statusMsg, "ok");
+        } finally {
+          isRestoringUndo = false;
+          syncUndoButton();
+        }
+      }
+
+      function undoLastAction() {
+        if (!undoStack.length) return;
+        const entry = undoStack.pop();
+        const curSnap = cloneRoomSnapshot();
+        redoStack.push({ snap: curSnap, serialized: JSON.stringify(curSnap) });
+        if (redoStack.length > MAX_UNDO) redoStack.shift();
+        applyHistoryEntry(entry, "Aktion rückgängig gemacht.");
+      }
+
+      function redoLastAction() {
+        if (!redoStack.length) return;
+        const entry = redoStack.pop();
+        const curSnap = cloneRoomSnapshot();
+        undoStack.push({ snap: curSnap, serialized: JSON.stringify(curSnap) });
+        if (undoStack.length > MAX_UNDO) undoStack.shift();
+        applyHistoryEntry(entry, "Aktion wiederholt.");
+      }
+
       function createNewClass() {
         saveCurrentClass();
         const newId = "cls_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
@@ -826,6 +908,7 @@
       }
 
       function addItem(kind) {
+        pushUndoSnapshot();
         if (kind === "window") { addWallTag("FENSTER", "left"); return; }
         if (kind === "door") { addWallTag("TÜR", "right"); return; }
         const tableIdx = state.items.filter(x => x.seats).length + 1;
@@ -1029,6 +1112,7 @@
       }
 
       function addStudents(raw) {
+        pushUndoSnapshot();
         const names = String(raw || "")
           .split(/[\r\n,;\t]+/)
           .map(s => s.replace(/\s+/g, " ").trim())
@@ -1077,6 +1161,7 @@
       }
 
       function solve() {
+        pushUndoSnapshot();
         let seats = getSeats();
         if (!state.students.length) { setStatus("Zuerst Namen hinzufügen.", "warn"); return; }
         if (seats.length > 40) {
@@ -1227,6 +1312,7 @@
       }
 
       function handleSeatSwap(it, idx) {
+        pushUndoSnapshot();
         if (!state.swap) {
           state.swap = { id: it.id, idx }; renderRoom();
           setStatus(`${it.seats[idx] || `Platz ${idx + 1}`} gewählt – zweiten Platz antippen.`, "");
@@ -1260,6 +1346,7 @@
           tag.title = "Einmal antippen zum Aktivieren, dann ziehen · Doppelklick zum Entfernen";
           applyWallPosition(tag, w);
           const removeWall = () => {
+            pushUndoSnapshot();
             state.walls = state.walls.filter(x => x.id !== w.id);
             if (state.selectedWallId === w.id) state.selectedWallId = null;
             renderRoom(); saveCurrentClass(); setStatus(`${w.label} entfernt.`, "ok");
@@ -1285,9 +1372,10 @@
               return;
             }
             const startX = e.clientX, startY = e.clientY;
-            let moved = false;
+            let moved = false, snapshotSaved = false;
             const move = ev => {
               if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+              if (!snapshotSaved) { pushUndoSnapshot(); snapshotSaved = true; }
               moved = true;
               const rect = room.getBoundingClientRect();
               const x = Math.max(0, Math.min(rect.width, ev.clientX - rect.left));
@@ -1351,6 +1439,7 @@
           }
 
           const startDragElement = e => {
+            pushUndoSnapshot();
             if (e.pointerType === "mouse" && e.button !== 0) return;
             e.stopPropagation(); e.preventDefault();
             state.selectedId = it.id;
@@ -1426,6 +1515,7 @@
             el.appendChild(hnd);
           }
           attachDoubleTapDelete(el, () => {
+            pushUndoSnapshot();
             state.items = state.items.filter(x => x.id !== it.id);
             if (state.selectedId === it.id) state.selectedId = null;
             renderRoom(); syncLabel(); saveCurrentClass();
@@ -1573,7 +1663,20 @@
       };
       $("btnMenu").onclick = e => { e.stopPropagation(); $("menu").classList.toggle("open"); };
       window.addEventListener("click", () => $("menu").classList.remove("open"));
-      window.addEventListener("keydown", e => { if (e.key === "Escape") $("menu").classList.remove("open"); });
+      window.addEventListener("keydown", e => {
+        if (e.key === "Escape") $("menu").classList.remove("open");
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+          const tag = document.activeElement?.tagName;
+          if (tag !== "INPUT" && tag !== "TEXTAREA") {
+            e.preventDefault();
+            if (e.shiftKey) redoLastAction(); else undoLastAction();
+          }
+        }
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
+          const tag = document.activeElement?.tagName;
+          if (tag !== "INPUT" && tag !== "TEXTAREA") { e.preventDefault(); redoLastAction(); }
+        }
+      });
 
       $("btnResetSw").onclick = async () => {
         try {
@@ -1588,7 +1691,7 @@
         } catch {}
         location.reload();
       };
-      $("btnClearSeats").onclick = () => { state.items.forEach(i => { if (i.seats) i.seats.fill(null); }); state.swap = null; renderRoom(); saveCurrentClass(); };
+      $("btnClearSeats").onclick = () => { pushUndoSnapshot(); state.items.forEach(i => { if (i.seats) i.seats.fill(null); }); state.swap = null; renderRoom(); saveCurrentClass(); };
       $("btnPrivacyInfo").onclick = () => {
         alert("Datenschutz (Offline-Modus): Alle Klassen, Namen, Regeln und Fotos verbleiben ausschließlich lokal auf Ihrem Gerät.");
       };
@@ -1655,6 +1758,7 @@
       };
       $("btnRotateStage").onclick = rotateSelected;
       $("btnRestoreDefaultRoom").onclick = () => {
+        pushUndoSnapshot();
         const currentSeats = state.items.filter(x => x.seats).flatMap(x => x.seats.filter(Boolean));
         const fresh = defaultItems();
         let si = 0;
@@ -1666,7 +1770,7 @@
         renderRoom(); syncLabel(); saveCurrentClass();
         setStatus("Standard-Klassenzimmer wiederhergestellt.", "ok");
       };
-      $("btnClearRoom").onclick = () => { state.items = state.items.filter(x => x.kind === "board" || x.kind === "desk"); state.selectedId = null; renderRoom(); syncLabel(); saveCurrentClass(); };
+      $("btnClearRoom").onclick = () => { pushUndoSnapshot(); state.items = state.items.filter(x => x.kind === "board" || x.kind === "desk"); state.selectedId = null; renderRoom(); syncLabel(); saveCurrentClass(); };
       $("labelEdit").oninput = () => { const it = state.items.find(x => x.id === state.selectedId); if (it) { it.label = $("labelEdit").value; renderRoom(); saveCurrentClass(); } };
 
       $("btnImportBulk").onclick = () => { addStudents($("bulkInput").value); $("bulkInput").value = ""; };
@@ -1763,7 +1867,9 @@
       };
 
       $("ruleKind").onchange = () => { $("ruleB").disabled = !needsSecondStudent($("ruleKind").value); };
-      $("btnAddRule").onclick = () => {
+      $("btnUndo").onclick = undoLastAction;
+      $("btnRedo").onclick = redoLastAction;
+      $("btnAddRule").onclick = () => { pushUndoSnapshot();
         const a = $("ruleA").value, kind = $("ruleKind").value, b = $("ruleB").value;
         if (!a) return;
         if (needsSecondStudent(kind) && (!b || a === b)) return;
