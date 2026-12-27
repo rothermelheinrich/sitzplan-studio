@@ -822,82 +822,123 @@
             return;
           }
         }
-        const spot = findFreeSpot(spec.w, spec.h, spec.x, spec.y, kind === "board" ? 16 : 20);
+        const minPad = 14;
+        const hasStrictFreeSpot = (w, h, itemsList, minY = 20) => {
+          const maxX = ROOM_W - minPad - w;
+          const maxY = ROOM_H - minPad - h;
+          if (maxX < minPad || maxY < minY) return null;
+          for (let y = minY; y <= maxY; y += GRID) {
+            for (let x = minPad; x <= maxX; x += GRID) {
+              const cand = { x, y, w, h };
+              if (itemsList.every(it => !rectsOverlap(cand, it, minPad))) {
+                return { x, y };
+              }
+            }
+          }
+          return null;
+        };
+
+        const spot = hasStrictFreeSpot(spec.w, spec.h, state.items, kind === "board" ? 16 : 20)
+          || findFreeSpot(spec.w, spec.h, spec.x, spec.y, kind === "board" ? 16 : 20);
         const id = "i_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         const newItem = { id, kind, ...spec, x: spot.x, y: spot.y, seats: spec.seats ? [...spec.seats] : undefined };
         state.items.push(newItem);
-        // Automatisch kompakt anordnen/verkleinern, sobald mehr als 12 Plätze im Raum sind
-        const totalSeats = getSeats().length;
-        if (totalSeats > 12 && newItem.seats) {
-          const tableItems = state.items.filter(x => x.seats);
-          const factor = totalSeats >= 35 ? 0.44 : (totalSeats >= 28 ? 0.52 : (totalSeats >= 21 ? 0.62 : 0.78));
-          const baseW = { single: 220, double: 360, quad: 410 };
-          const baseH = { single: 185, double: 205, quad: 290 };
-          const gapX = 16, gapY = 16;
-          let cx = 30, cy = 240, rowH = 0;
-          const board = state.items.find(x => x.kind === "board");
-          if (board) { board.h = Math.max(65, Math.round(105 * factor)); board.y = 16; }
-          const desk = state.items.find(x => x.kind === "desk");
-          if (desk) { desk.w = Math.max(140, Math.round(225 * factor)); desk.h = Math.max(70, Math.round(115 * factor)); desk.y = (board ? board.y + board.h + 14 : 95); desk.x = 30; }
-          cy = desk ? (desk.y + desk.h + 18) : (board ? board.y + board.h + 24 : 160);
-          for (const t of tableItems) {
-            const vertical = t.rot === 90 || t.rot === 270;
-            const bw = Math.round((baseW[t.kind] || 300) * factor);
-            const bh = Math.round((baseH[t.kind] || 180) * factor);
-            t.w = vertical ? bh : bw;
-            t.h = vertical ? bw : bh;
-            if (cx + t.w > ROOM_W - 24 && cx > 30) {
-              cx = 30;
-              cy += rowH + gapY;
-              rowH = 0;
-            }
-            t.x = clamp(cx, t.w, ROOM_W);
-            t.y = clamp(cy, t.h, ROOM_H);
-            cx += t.w + gapX;
-            rowH = Math.max(rowH, t.h);
+
+        const fitsWithoutTouch = hasStrictFreeSpot(spec.w, spec.h, state.items.filter(x => x.id !== id), kind === "board" ? 16 : 20) !== null;
+        if (!fitsWithoutTouch || (newItem.seats && !hasStrictFreeSpot(spec.w, spec.h, state.items.filter(x => x.id !== id), 20))) {
+          const shrinkFactor = compactArrangeTables(0, true);
+          if (shrinkFactor < 1) {
+            setStatus(`Raum automatisch auf ${Math.round(shrinkFactor * 100)} % verkleinert, damit alle Objekte frei passen.`, "ok");
           }
         }
         state.selectedId = id;
         renderRoom(); syncLabel(); saveCurrentClass();
       }
 
-      function compactArrangeTables(minSeatsNeeded = 0) {
-        const tableItems = state.items.filter(x => x.seats);
-        const totalSeats = Math.max(minSeatsNeeded, getSeats().length);
-        const factor = totalSeats >= 35 ? 0.44 : (totalSeats >= 28 ? 0.52 : (totalSeats >= 21 ? 0.62 : (totalSeats > 12 ? 0.78 : 1)));
+      function tryPackItemsAtFactor(factor, gap = 14) {
+        const margin = 16;
+        const placed = [];
         const baseW = { single: 220, double: 360, quad: 410 };
         const baseH = { single: 185, double: 205, quad: 290 };
-        const gapX = 16, gapY = 16;
-        let cx = 30, cy = 240, rowH = 0;
+
         const board = state.items.find(x => x.kind === "board");
+        let topCursor = margin;
         if (board) {
-          board.h = totalSeats > 12 ? Math.max(65, Math.round(105 * factor)) : 105;
-          board.y = 16;
+          const bw = Math.min(ROOM_W - margin * 2, Math.max(240, Math.round(board.w * Math.min(1, factor * 1.15))));
+          const bh = Math.max(54, Math.round(105 * factor));
+          const bx = Math.round((ROOM_W - bw) / 2);
+          placed.push({ item: board, x: bx, y: margin, w: bw, h: bh });
+          topCursor = margin + bh + gap;
         }
+
         const desk = state.items.find(x => x.kind === "desk");
         if (desk) {
-          desk.w = totalSeats > 12 ? Math.max(140, Math.round(225 * factor)) : 225;
-          desk.h = totalSeats > 12 ? Math.max(70, Math.round(115 * factor)) : 115;
-          desk.y = board ? board.y + board.h + 14 : 95;
-          desk.x = 30;
-        }
-        cy = desk ? (desk.y + desk.h + 18) : (board ? board.y + board.h + 24 : 160);
-        for (const t of tableItems) {
-          const vertical = t.rot === 90 || t.rot === 270;
-          const bw = Math.round((baseW[t.kind] || 300) * factor);
-          const bh = Math.round((baseH[t.kind] || 180) * factor);
-          t.w = vertical ? bh : bw;
-          t.h = vertical ? bw : bh;
-          if (cx + t.w > ROOM_W - 24 && cx > 30) {
-            cx = 30;
-            cy += rowH + gapY;
-            rowH = 0;
+          const dw = Math.max(110, Math.round(225 * factor));
+          const dh = Math.max(56, Math.round(115 * factor));
+          const candidate = { x: margin, y: topCursor, w: dw, h: dh };
+          if (candidate.x + candidate.w > ROOM_W - margin) candidate.w = Math.max(80, ROOM_W - margin * 2);
+          if (candidate.y + candidate.h <= ROOM_H - margin) {
+            placed.push({ item: desk, ...candidate });
           }
-          t.x = clamp(cx, t.w, ROOM_W);
-          t.y = clamp(cy, t.h, ROOM_H);
-          cx += t.w + gapX;
-          rowH = Math.max(rowH, t.h);
         }
+
+        const others = state.items.filter(x => x !== board && x !== desk);
+        for (const it of others) {
+          const vertical = it.rot === 90 || it.rot === 270;
+          let bw, bh;
+          if (it.seats) {
+            bw = Math.max(84, Math.round((baseW[it.kind] || it.w) * factor));
+            bh = Math.max(68, Math.round((baseH[it.kind] || it.h) * factor));
+          } else {
+            bw = Math.max(64, Math.round(it.w * factor));
+            bh = Math.max(48, Math.round(it.h * factor));
+          }
+          const w = vertical ? bh : bw;
+          const h = vertical ? bw : bh;
+          if (w > ROOM_W - margin * 2 || h > ROOM_H - margin * 2) return null;
+
+          let found = null;
+          for (let y = topCursor; y <= ROOM_H - margin - h; y += GRID) {
+            for (let x = margin; x <= ROOM_W - margin - w; x += GRID) {
+              const cand = { x, y, w, h };
+              if (placed.every(p => !rectsOverlap(cand, p, gap))) {
+                found = cand;
+                break;
+              }
+            }
+            if (found) break;
+          }
+          if (!found) return null;
+          placed.push({ item: it, ...found });
+        }
+        return placed;
+      }
+
+      function compactArrangeTables(minSeatsNeeded = 0, forceIfCrowded = false) {
+        const factors = [1, 0.94, 0.88, 0.82, 0.76, 0.70, 0.64, 0.58, 0.52, 0.46, 0.40];
+        let chosen = null;
+        let chosenFactor = 1;
+        for (const f of factors) {
+          const packed = tryPackItemsAtFactor(f, 14);
+          if (packed) {
+            chosen = packed;
+            chosenFactor = f;
+            break;
+          }
+        }
+        if (!chosen && forceIfCrowded) {
+          chosen = tryPackItemsAtFactor(0.40, 8);
+          chosenFactor = 0.40;
+        }
+        if (chosen) {
+          for (const p of chosen) {
+            p.item.x = p.x;
+            p.item.y = p.y;
+            p.item.w = p.w;
+            p.item.h = p.h;
+          }
+        }
+        return chosenFactor;
       }
 
       function ensureSeatsForStudents(targetCount) {
@@ -921,8 +962,8 @@
           });
           addedTables++;
         }
-        if (addedTables > 0 || getSeats().length > 12) {
-          compactArrangeTables(targetCount);
+        if (addedTables > 0) {
+          compactArrangeTables(targetCount, true);
         }
         return addedTables;
       }
