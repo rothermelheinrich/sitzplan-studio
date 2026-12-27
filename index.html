@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#2d5a4c" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -12,16 +12,19 @@
   <title>Sitzplan-Studio</title>
   <style>
     :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --accent: #2563eb;
-      --danger: #dc2626;
-      --ok: #15803d;
+      --bg: #f5f2ec;
+      --card: #fffdf9;
+      --text: #1c1917;
+      --muted: #6b645c;
+      --border: #d6cfc4;
+      --accent: #2d5a4c;
+      --accent-soft: #e6efe9;
+      --accent-ink: #1f4237;
+      --warm: #b45309;
+      --danger: #b91c1c;
+      --ok: #2d5a4c;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(37, 99, 235, 0.14); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(45, 90, 76, 0.14); }
     html, body { height: 100%; }
     body {
       margin: 0;
@@ -42,15 +45,24 @@
     }
     .title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
     .title-group h1 {
-      margin: 0; font-size: 1.02rem;
-      border: 2px solid var(--accent); background: #eff6ff; color: #1d4ed8;
-      border-radius: 8px; padding: 4px 10px; line-height: 1.1;
-      display: inline-flex; align-items: center; gap: 6px;
-      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.14);
-      transition: background 0.15s ease, transform 0.12s ease;
+      margin: 0; padding: 2px 6px 2px 2px; line-height: 1;
+      display: inline-flex; align-items: center; gap: 8px;
+      background: transparent; border: none; border-radius: 10px;
+      box-shadow: none; cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.12s ease;
     }
-    .title-group h1:hover { background: #dbeafe; }
+    .title-group h1:hover { opacity: 0.9; }
     .title-group h1:active { transform: scale(0.98); }
+    .brand-mark {
+      width: 34px; height: 34px; flex: 0 0 34px; display: block;
+      filter: drop-shadow(0 2px 4px rgba(45, 90, 76, 0.2));
+    }
+    .brand-wordmark {
+      display: inline-flex; align-items: baseline; gap: 4px;
+      font-size: 1.08rem; letter-spacing: -0.025em;
+    }
+    .brand-wordmark .w-main { font-weight: 800; color: #1c1917; }
+    .brand-wordmark .w-sub { font-weight: 600; color: #b45309; }
     .header-row-2 {
       display: flex; align-items: center; justify-content: space-between;
       gap: 8px; width: 100%; flex-wrap: wrap;
@@ -72,9 +84,9 @@
     button { cursor: pointer; font-weight: 600; font-size: 0.88rem; min-height: 38px; }
     button:hover:not(:disabled) { background: #e2e8f0; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.active-toggle { background: #dbeafe; border-color: var(--accent); color: #1d4ed8; }
+    button.active-toggle { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
     .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .primary:hover:not(:disabled) { background: #1d4ed8; }
+    .primary:hover:not(:disabled) { background: var(--accent-ink); }
     .menu {
       position: absolute; right: 0; top: 44px; background: var(--card);
       border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,.12);
@@ -161,7 +173,7 @@
       box-shadow: 0 2px 6px rgba(15,23,42,.12);
     }
     .wall-tag::after { content: ""; position: absolute; inset: -14px -16px; }
-    .wall-tag.selected { outline: 3px solid var(--accent); border-color: var(--accent); background: #eff6ff; color: #1d4ed8; }
+    .wall-tag.selected { outline: 3px solid var(--accent); border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
     .wall-tag:active { cursor: grabbing; outline: 2.5px solid var(--accent); border-color: var(--accent); }
 
     .el { position: absolute; border-radius: 9px; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: grab; }
@@ -178,8 +190,8 @@
     .seats.grid4 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
     .seat {
       flex: 1; min-width: 0; min-height: 0;
-      border-radius: 10px; border: 2.5px solid #60a5fa;
-      background: #eff6ff; color: #1e3a8a; font-weight: 800;
+      border-radius: 10px; border: 2px solid #789086;
+      background: #f4f7f5; color: #1f332c; font-weight: 800;
       font-size: 1.45rem;
       display: flex; align-items: center; justify-content: center;
       text-align: center; padding: 6px 8px;
@@ -256,7 +268,7 @@
         z-index: 80;
       }
       .menu button { white-space: normal; line-height: 1.25; }
-      .title-group h1 { font-size: 0.95rem; }
+      .brand-mark { width: 28px; height: 28px; flex-basis: 28px; } .brand-wordmark { font-size: 0.95rem; }
       .class-select { flex: 0 1 92px; min-width: 0; max-width: 105px; font-size: 16px; padding: 2px 5px; min-height: 28px; }
       .bar-actions button { min-height: 30px; padding: 3px 8px; font-size: 0.8rem; }
       .app {
@@ -310,7 +322,17 @@
 <body>
 <header>
     <div class="title-group">
-      <h1 id="brandLogo" title="Seite neu laden" style="cursor:pointer;">Sitzplan-Studio</h1>
+      <h1 id="brandLogo" title="Seite neu laden" aria-label="Sitzplan-Studio">
+        <svg class="brand-mark" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="2" width="36" height="36" rx="9" fill="#2d5a4c"/>
+          <rect x="9" y="8" width="22" height="4" rx="1.5" fill="#d97706"/>
+          <rect x="9" y="16" width="9" height="7" rx="1.8" fill="#fffdf9"/>
+          <rect x="22" y="16" width="9" height="7" rx="1.8" fill="#d6e3dc"/>
+          <rect x="9" y="26" width="9" height="7" rx="1.8" fill="#d6e3dc"/>
+          <rect x="22" y="26" width="9" height="7" rx="1.8" fill="#fffdf9"/>
+        </svg>
+        <span class="brand-wordmark"><span class="w-main">Sitzplan</span><span class="w-sub">Studio</span></span>
+      </h1>
       <span class="offline-pill">100 % Offline</span>
       <span id="stats" class="meta">12 Plätze · 0 SuS</span>
     </div>
@@ -851,8 +873,49 @@
             setStatus(`Raum automatisch auf ${Math.round(shrinkFactor * 100)} % verkleinert, damit alle Objekte frei passen.`, "ok");
           }
         }
+        const currentFactor = state._layoutFactor || 1;
+        normalizeIdenticalSizes(currentFactor);
         state.selectedId = id;
         renderRoom(); syncLabel(); saveCurrentClass();
+      }
+
+      function getCanonicalItemSize(kind, rot = 0, refItem = null) {
+        const vertical = rot === 90 || rot === 270;
+        const base = {
+          board: [605, 105],
+          desk: [225, 115],
+          single: [220, 185],
+          double: [360, 205],
+          quad: [410, 290]
+        }[kind];
+        if (!base) {
+          if (refItem) return vertical ? [refItem.h, refItem.w] : [refItem.w, refItem.h];
+          return [240, 160];
+        }
+        return vertical ? [base[1], base[0]] : [base[0], base[1]];
+      }
+
+      function normalizeIdenticalSizes(factor = 1) {
+        const groups = new Map();
+        for (const it of state.items) {
+          const vertical = it.rot === 90 || it.rot === 270;
+          const key = `${it.kind}:${vertical ? "v" : "h"}`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(it);
+        }
+        for (const [key, list] of groups.entries()) {
+          const [kind, orient] = key.split(":");
+          const vertical = orient === "v";
+          const [bw, bh] = getCanonicalItemSize(kind, vertical ? 90 : 0, list[0]);
+          const targetW = Math.max(48, Math.round(bw * factor));
+          const targetH = Math.max(40, Math.round(bh * factor));
+          for (const it of list) {
+            it.w = targetW;
+            it.h = targetH;
+            it.x = clamp(it.x, it.w, ROOM_W);
+            it.y = clamp(it.y, it.h, ROOM_H);
+          }
+        }
       }
 
       function tryPackItemsAtFactor(factor, gap = 14) {
@@ -861,40 +924,36 @@
         const baseW = { single: 220, double: 360, quad: 410 };
         const baseH = { single: 185, double: 205, quad: 290 };
 
-        const board = state.items.find(x => x.kind === "board");
+        const boards = state.items.filter(x => x.kind === "board");
         let topCursor = margin;
-        if (board) {
-          const bw = Math.min(ROOM_W - margin * 2, Math.max(240, Math.round(board.w * Math.min(1, factor * 1.15))));
-          const bh = Math.max(54, Math.round(105 * factor));
-          const bx = Math.round((ROOM_W - bw) / 2);
-          placed.push({ item: board, x: bx, y: margin, w: bw, h: bh });
-          topCursor = margin + bh + gap;
-        }
-
-        const desk = state.items.find(x => x.kind === "desk");
-        if (desk) {
-          const dw = Math.max(110, Math.round(225 * factor));
-          const dh = Math.max(56, Math.round(115 * factor));
-          const candidate = { x: margin, y: topCursor, w: dw, h: dh };
-          if (candidate.x + candidate.w > ROOM_W - margin) candidate.w = Math.max(80, ROOM_W - margin * 2);
-          if (candidate.y + candidate.h <= ROOM_H - margin) {
-            placed.push({ item: desk, ...candidate });
+        if (boards.length) {
+          const [baseBw, baseBh] = getCanonicalItemSize("board", 0, boards[0]);
+          const bw = Math.min(ROOM_W - margin * 2, Math.max(240, Math.round(baseBw * Math.min(1, factor * 1.15))));
+          const bh = Math.max(54, Math.round(baseBh * factor));
+          for (const board of boards) {
+            const bx = Math.round((ROOM_W - bw) / 2);
+            placed.push({ item: board, x: bx, y: topCursor, w: bw, h: bh });
+            topCursor += bh + gap;
           }
         }
 
-        const others = state.items.filter(x => x !== board && x !== desk);
+        const desks = state.items.filter(x => x.kind === "desk");
+        let deskCursorX = margin;
+        for (const desk of desks) {
+          const [baseDw, baseDh] = getCanonicalItemSize("desk", desk.rot || 0, desk);
+          const dw = Math.max(110, Math.round(baseDw * factor));
+          const dh = Math.max(56, Math.round(baseDh * factor));
+          if (deskCursorX + dw <= ROOM_W - margin && topCursor + dh <= ROOM_H - margin) {
+            placed.push({ item: desk, x: deskCursorX, y: topCursor, w: dw, h: dh });
+            deskCursorX += dw + gap;
+          }
+        }
+
+        const others = state.items.filter(x => x.kind !== "board" && x.kind !== "desk");
         for (const it of others) {
-          const vertical = it.rot === 90 || it.rot === 270;
-          let bw, bh;
-          if (it.seats) {
-            bw = Math.max(84, Math.round((baseW[it.kind] || it.w) * factor));
-            bh = Math.max(68, Math.round((baseH[it.kind] || it.h) * factor));
-          } else {
-            bw = Math.max(64, Math.round(it.w * factor));
-            bh = Math.max(48, Math.round(it.h * factor));
-          }
-          const w = vertical ? bh : bw;
-          const h = vertical ? bw : bh;
+          const [bw, bh] = getCanonicalItemSize(it.kind, it.rot || 0, it);
+          const w = Math.max(56, Math.round(bw * factor));
+          const h = Math.max(46, Math.round(bh * factor));
           if (w > ROOM_W - margin * 2 || h > ROOM_H - margin * 2) return null;
 
           let found = null;
@@ -938,6 +997,7 @@
             p.item.h = p.h;
           }
         }
+        state._layoutFactor = chosenFactor;
         return chosenFactor;
       }
 
@@ -1453,7 +1513,7 @@
                     (it.kind === "desk" ? "#fef3c7;color:#78350f;border:3px solid #b45309;font-weight:800;font-size:22px;" :
                     "#fff;border:3px solid #334155;");
                   const inner = it.seats
-                    ? `<div style="display:flex;gap:6px;width:100%;height:100%;padding:6px;box-sizing:border-box;">${it.seats.map((s,i)=>`<div style="flex:1;border:2px solid #60a5fa;background:#eff6ff;color:#1e3a8a;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;text-align:center;">${s || `Platz ${i+1}`}</div>`).join("")}</div>`
+                    ? `<div style="display:flex;gap:6px;width:100%;height:100%;padding:6px;box-sizing:border-box;">${it.seats.map((s,i)=>`<div style="flex:1;border:2px solid #789086;background:#f4f7f5;color:#1f332c;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;text-align:center;">${s || `Platz ${i+1}`}</div>`).join("")}</div>`
                     : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${it.label || ""}</div>`;
                   return `<div style="position:absolute;left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;border-radius:9px;overflow:hidden;${bg}">${inner}</div>`;
                 }).join("")}
@@ -1589,6 +1649,7 @@
       const rotateSelected = () => {
         const it = state.items.find(x => x.id === state.selectedId); if (!it) return;
         it.rot = (it.rot + 90) % 360; [it.w, it.h] = [it.h, it.w];
+        normalizeIdenticalSizes(1);
         it.x = clamp(snap(it.x), it.w, ROOM_W); it.y = clamp(snap(it.y), it.h, ROOM_H);
         renderRoom(); syncLabel(); saveCurrentClass();
         setStatus(`${it.label || "Tisch"} gedreht (${it.rot}°).`, "ok");
