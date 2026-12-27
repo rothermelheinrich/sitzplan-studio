@@ -1260,7 +1260,6 @@
           tag.title = "Einmal antippen zum Aktivieren, dann ziehen · Doppelklick zum Entfernen";
           applyWallPosition(tag, w);
           const removeWall = () => {
-            if (state.walls.length <= 1) return;
             state.walls = state.walls.filter(x => x.id !== w.id);
             if (state.selectedWallId === w.id) state.selectedWallId = null;
             renderRoom(); saveCurrentClass(); setStatus(`${w.label} entfernt.`, "ok");
